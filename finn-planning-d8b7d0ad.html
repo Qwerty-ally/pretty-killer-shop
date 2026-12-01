@@ -169,6 +169,19 @@ h2{margin:40px 0 6px;font:900 34px/1.1 var(--display)}
 @media (max-width:520px){ .lm-add{flex-wrap:wrap} .lm-add input{flex-basis:100%} }
 .o-from{margin:4px 0 0;padding:0;list-style:none;font-size:13px;color:var(--o-acc)}
 .o-from a{color:inherit}
+/* outfit prices + clothing budget */
+.o-budget{margin:0 0 8px}
+.o-budget label{font:600 13px var(--mono);color:var(--muted)}
+.o-budget input,.o-price input{font:600 14px var(--mono);color:var(--ink);background:var(--surface);border:1.5px solid var(--line);border-radius:var(--radius);padding:6px 8px}
+.o-budget input{width:90px;min-height:40px;margin-left:4px}
+.o-budget .x-stats{margin:10px 0 8px}
+.o-budget .over,.o-budget .over b{color:#e0245e}
+.ob-meter{height:10px;background:var(--surface);border-radius:99px;overflow:hidden;box-shadow:var(--shadow);margin-bottom:8px}
+.ob-meter i{display:block;height:100%;background:var(--accent)}
+.ob-meter i.over{background:#e0245e}
+.o-price{display:flex;align-items:center;justify-content:center;gap:2px;margin:2px 0 6px;font:600 12px var(--mono);color:var(--muted)}
+.o-price input{width:64px;min-height:32px;padding:4px 6px;font-size:13px}
+.o-total{margin:4px 0;font:700 14px var(--mono);color:var(--o-acc)}
 @media (max-width:640px){ .mannequins{grid-template-columns:1fr 1fr} }
 @media (max-width:400px){ .mannequins{grid-template-columns:1fr} }
 .full-url{flex-basis:100%;font:12px var(--mono);color:var(--muted);overflow-wrap:anywhere;margin:-2px 0 6px}
@@ -257,7 +270,8 @@ h2{margin:40px 0 6px;font:900 34px/1.1 var(--display)}
     <div class="songs" id="pbSongs"></div>
   </section>
   <section id="outfitView" hidden>
-    <p class="pb-sum">3 outfits for each side, one for each part of the show (and each part's outfit page in the photobook). Tap + Photo to add idea pictures to an outfit. Ready ticks and photos are saved on this device only.</p>
+    <p class="pb-sum">3 outfits for each side, one for each part of the show (and each part's outfit page in the photobook). Type a price in the $ box under each piece to see what each outfit costs and how much of your clothing budget is left (a piece in more than one outfit only counts once). Tap + Photo to add idea pictures to an outfit. Prices, ready ticks and photos are saved on this device only.</p>
+    <div class="o-budget" id="oBudget"></div>
     <div id="outfitList"></div>
   </section>
   <section id="listsView" hidden>
@@ -514,6 +528,7 @@ document.addEventListener("submit", e => {
   switchOutfits(fm.dataset.oSwitch, +fm.querySelector("[name=a]").value, +fm.querySelector("[name=b]").value);
 });
 function renderOutfits(){
+  $("#oBudget").innerHTML = `<label>Clothing budget $<input id="obBudget" inputmode="decimal" value="${esc(String(clothesBudget))}" aria-label="Clothing budget in dollars" autocomplete="off"></label><div id="obStats">${clothesStats()}</div>`;
   $("#outfitList").innerHTML = OUTFIT_SIDES.map(sd => `<div class="o-side o-${sd.key}"><h2>${sd.label}</h2>
     <form class="o-switch" data-o-switch="${sd.key}"><span>Switch</span>
       <select name="a" aria-label="${sd.label}: first outfit to switch">${[1, 2, 3].map(n => `<option value="${n}">Outfit ${n}</option>`).join("")}</select>
@@ -526,8 +541,9 @@ function renderOutfits(){
     const k = `${sd.key}:${n}`, o = outfitAt(sd.key, n);
     return `<div class="mq${done["r:" + k] ? " done" : ""}">${mannequin(o, sd.key)}
       <h3>Outfit ${n}</h3><span class="o-sub">Part ${n}</span>
-      <ul class="o-list">${o.list.map(t => `<li>${esc(t)}</li>`).join("")}</ul>
-      ${(() => { const mine = lists.flatMap(l => l.items.filter(it => (it.os || []).includes(k))); return mine.length ? `<ul class="o-from" aria-label="From your lists">${mine.map(it => `<li>+ ${it.url ? `<a href="${esc(it.url)}" target="_blank" rel="noopener">${esc(it.t)} ↗</a>` : esc(it.t)}</li>`).join("")}</ul>` : ""; })()}
+      <ul class="o-list">${o.list.map(t => `<li>${esc(t)}${NO_PRICE.test(t) ? "" : priceBox(`data-op="${esc(t)}"`, oPrices[t], t)}</li>`).join("")}</ul>
+      ${(() => { const mine = listPieces(k); return mine.length ? `<ul class="o-from" aria-label="From your lists">${mine.map(({ l, it, i }) => `<li>+ ${it.url ? `<a href="${esc(it.url)}" target="_blank" rel="noopener">${esc(it.t)} ↗</a>` : esc(it.t)}${priceBox(`data-opl="${l.id}|${i}"`, it.price, it.t)}</li>`).join("")}</ul>` : ""; })()}
+      <p class="o-total" data-ot="${k}">${outfitTotalText(k)}</p>
       <label class="ready"><input type="checkbox" data-or="${k}" ${done["r:" + k] ? "checked" : ""}> Ready</label>
       ${outfitPhotos(k, `${sd.label} outfit ${n}`)}
     </div>`; }).join("")}</div></div>`).join("");
@@ -896,6 +912,46 @@ document.addEventListener("input", e => {
 // ---- 5. Photo boards: inspiration pictures on each mannequin ----
 let ophotos = xLoad("pk-outfit-photos", {});   // { "killer:1": [dataURL, ...] }
 let ophMsg = {};
+
+// ---- 6. Outfit prices: a $ box on every piece, a total per outfit, and the clothing budget ----
+let oPrices = xLoad("pk-outfit-prices", {});              // { "Black boots": "40" } prices of the planned pieces, by name
+let clothesBudget = xLoad("pk-clothes-budget", "250");    // Mom's clothing budget
+const NO_PRICE = /not picked yet/i;
+const num = v => { const n = parseFloat(String(v ?? "").replace(/[^0-9.]/g, "")); return isNaN(n) ? 0 : n; };
+const money = n => "$" + n.toFixed(2).replace(/\.00$/, "");
+const priceBox = (attr, v, name) => `<label class="o-price">$<input ${attr} inputmode="decimal" value="${esc(v || "")}" placeholder="0" aria-label="Price of ${esc(name)}" autocomplete="off"></label>`;
+const listPieces = k => lists.flatMap(l => l.items.map((it, i) => ({ l, it, i })).filter(x => (x.it.os || []).includes(k)));
+// every piece in the outfit at spot k: { id, p } (a piece in more than one outfit has the same id, so it's only counted once overall)
+function outfitPieces(k){
+  const [side, n] = k.split(":"), o = outfitAt(side, +n);
+  return o.list.filter(t => !NO_PRICE.test(t)).map(t => ({ id: "t:" + t, p: num(oPrices[t]) }))
+    .concat(listPieces(k).map(({ l, it, i }) => ({ id: `l:${l.id}:${i}`, p: num(it.price) })));
+}
+function outfitTotalText(k){
+  const ps = outfitPieces(k), sum = ps.reduce((a, x) => a + x.p, 0), unpriced = ps.filter(x => !x.p).length;
+  return `Outfit total: ${money(sum)}${unpriced ? ` (${unpriced} not priced)` : ""}`;
+}
+function clothesStats(){
+  const all = new Map(); OUTFIT_KEYS.forEach(k => outfitPieces(k).forEach(x => all.set(x.id, x.p)));
+  let spent = 0, priced = 0; all.forEach(p => { if (p){ spent += p; priced++; } });
+  const b = num(clothesBudget), left = b - spent, over = left < 0, pct = b ? Math.min(100, spent / b * 100) : (spent ? 100 : 0);
+  return `<div class="x-stats"><span><b>${money(spent)}</b> for all outfits</span><span class="${over ? "over" : ""}"><b>${money(Math.abs(left))}</b> ${over ? "over budget" : "left"}</span><span><b>${priced}</b> of ${all.size} pieces priced</span></div>
+    <div class="ob-meter" role="img" aria-label="${money(spent)} of ${money(b)} budget used"><i class="${over ? "over" : ""}" style="width:${pct}%"></i></div>`;
+}
+document.addEventListener("input", e => {
+  const t = e.target, v = t.value.trim();
+  if (t.id === "obBudget"){ clothesBudget = v; xKeep("pk-clothes-budget", clothesBudget); }
+  else if (t.dataset.op !== undefined){
+    v ? oPrices[t.dataset.op] = v : delete oPrices[t.dataset.op]; xKeep("pk-outfit-prices", oPrices);
+    document.querySelectorAll("[data-op]").forEach(x => { if (x !== t && x.dataset.op === t.dataset.op) x.value = t.value; });
+  } else if (t.dataset.opl){
+    const [id, i] = t.dataset.opl.split("|"), l = lists.find(x => x.id === id), it = l && l.items[+i]; if (!it) return;
+    v ? it.price = v : delete it.price; saveLists();
+    document.querySelectorAll("[data-opl]").forEach(x => { if (x !== t && x.dataset.opl === t.dataset.opl) x.value = t.value; });
+  } else return;
+  $("#obStats").innerHTML = clothesStats();
+  document.querySelectorAll("[data-ot]").forEach(p => p.textContent = outfitTotalText(p.dataset.ot));
+});
 function outfitPhotos(k, label){
   return `<div class="o-photos">${(ophotos[k] || []).map((src, j) => `<span class="o-ph">
       <button class="o-ph-open" type="button" data-oph-open="${k}|${j}" aria-label="Open photo ${j + 1}"><img src="${esc(src)}" alt="Idea photo ${j + 1} for ${esc(label)}"></button>
