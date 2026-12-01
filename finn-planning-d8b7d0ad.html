@@ -445,15 +445,18 @@ function openProduct(id){
 // wear: the pieces drawn on the mannequin, bottom layer first. shoes: "boots" or "tbd" (not bought yet).
 // list: what's written under it. Ready ticks are saved on this device as r:<side>:<n>.
 const OUTFITS = {
-  "pretty:1": { wear:["shirt-white", "skirt-pink", "corset-pink"], shoes:"tbd",
-                list:["Pink ruffle skirt", "White shirt", "Pink corset", "Shoes: Pretty shoes (don't have them yet)"] },
-  "pretty:2": { wear:["tee-pretty"], shoes:"tbd",
-                list:["Pretty merch shirt (Good Morning Sun Tee)", "Shoes: Pretty shoes (don't have them yet)"] },
-  "pretty:3": { wear:[], shoes:"tbd",
-                list:["Shoes: Pretty shoes (don't have them yet)", "Rest of the outfit: not picked yet"] },
-  "killer:1": { wear:["skirt-black"], shoes:"boots", list:["Black ruffle skirt", "Black boots"] },
-  "killer:2": { wear:["tee-killer"], shoes:"boots", list:["Killer merch shirt (Killer Glow Tee)", "Black boots"] },
-  "killer:3": { wear:[], shoes:"boots", list:["Black boots", "Rest of the outfit: not picked yet"] }
+  "pretty:1": { wear:["skirt-pink", "tee-kawaii"], shoes:"heels",
+                list:["Kawaii shirt", "Kawaii skirt", "Pink heels"] },
+  "pretty:2": { wear:["skirt-glitter-pink", "tee-pretty"], shoes:"heels",
+                list:["Pretty merch shirt (Good Morning Sun Tee)", "Pink glitter skirt", "Pink heels"] },
+  "pretty:3": { wear:["shirt-white", "skirt-pink", "corset-pink"], shoes:"heels",
+                list:["White shirt", "Pink corset", "Pink skirt", "Pink heels"] },
+  "killer:1": { wear:["skirt-black", "tee-grunge"], shoes:"boots",
+                list:["Grunge shirt", "Grunge skirt", "Black boots"] },
+  "killer:2": { wear:["skirt-glitter-black", "tee-killer"], shoes:"boots",
+                list:["Killer merch shirt (Killer Glow Tee)", "Black glitter skirt", "Black boots"] },
+  "killer:3": { wear:["shirt-black", "skirt-black", "corset-black"], shoes:"boots",
+                list:["Black shirt", "Black corset", "Black skirt", "Black boots"] }
 };
 // a tier of ruffles: top edge y0 (x0..x1), scalloped bottom edge y1 (x2..x3)
 const ruffle = (x0, x1, y0, x2, x3, y1, n) => {
@@ -465,17 +468,27 @@ const ruffle = (x0, x1, y0, x2, x3, y1, n) => {
 // a short (mini) ruffle skirt: 3 tiers from the waist to just below the hips
 const skirt = (fill, edge) => [[45, 95, 124, 148], [49, 91, 113, 135], [54, 86, 103, 122]]
   .map(([l, r, y0, y1], i) => `<path d="${ruffle(l + 5, r - 5, y0, l, r, y1, 7 - i)}" fill="${fill}" stroke="${edge}" stroke-width="1.3" stroke-linejoin="round"/>`).join("");
+// sparkles on a skirt
+const glitter = c => [[58,128],[66,140],[76,131],[84,142],[62,114],[74,118],[80,110],[54,138],[70,147],[88,133]]
+  .map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.4" fill="${c}"/>`).join("");
 const TEE = "M60 48Q70 54 80 48L95 55L106 73L96 79L91 70Q89 100 92 128L48 128Q51 100 49 70L44 79L34 73L45 55Z";
 const PIECES = {
   "shirt-white": `<path d="${TEE}" fill="#ffffff" stroke="#e3a9c4" stroke-width="1.3" stroke-linejoin="round"/><path d="M61 48L70 61L79 48" fill="#ffffff" stroke="#e3a9c4" stroke-width="1.3"/><path d="M70 61V104" stroke="#f0cfde" stroke-width="1.2"/>`,
   "skirt-pink": skirt("#f7a8cc", "#e0559f"),
   "skirt-black": skirt("#141216", "#ff3fae"),
+  "skirt-glitter-pink": skirt("#f7a8cc", "#e0559f") + glitter("#ffffff"),
+  "skirt-glitter-black": skirt("#141216", "#ff3fae") + glitter("#ff8fd0"),
+  "shirt-black": `<path d="${TEE}" fill="#141216" stroke="#3a3340" stroke-width="1.3" stroke-linejoin="round"/><path d="M61 48L70 61L79 48" fill="#141216" stroke="#3a3340" stroke-width="1.3"/>`,
+  "corset-black": `<path d="M54 76Q70 70 86 76L83 98Q85 108 88 116L52 116Q55 108 57 98Z" fill="#0b0a0c" stroke="#ff3fae" stroke-width="1.3" stroke-linejoin="round"/><path d="M67 78L73 82L67 86L73 90L67 94L73 98L67 102L73 106L67 110" fill="none" stroke="#ff3fae" stroke-width="1.2"/><path d="M60 76V114M80 76V114" stroke="#2c272f" stroke-width="1"/>`,
+  "tee-kawaii": `<path d="${TEE}" fill="#fde2ef" stroke="#f25fc4" stroke-width="1.3" stroke-linejoin="round"/><path d="M70 92Q62 85 64 80Q67 76 70 80Q73 76 76 80Q78 85 70 92Z" fill="#f25fc4"/><circle cx="56" cy="104" r="2" fill="#f7a8cc"/><circle cx="84" cy="100" r="2" fill="#f7a8cc"/>`,
+  "tee-grunge": `<path d="${TEE}" fill="#2b2730" stroke="#3a3340" stroke-width="1.3" stroke-linejoin="round"/><path d="M50 82H90M50 98H90M50 114H91M60 50V128M80 50V128" stroke="#ff3fae" stroke-width="1" opacity=".45"/><path d="M58 108l4 3-3 3" fill="none" stroke="#0b0a0c" stroke-width="1.4"/>`,
   "corset-pink": `<path d="M54 76Q70 70 86 76L83 98Q85 108 88 116L52 116Q55 108 57 98Z" fill="#f25fc4" stroke="#a8326f" stroke-width="1.3" stroke-linejoin="round"/><path d="M67 78L73 82L67 86L73 90L67 94L73 98L67 102L73 106L67 110" fill="none" stroke="#ffffff" stroke-width="1.2"/><path d="M60 76V114M80 76V114" stroke="#c93f8c" stroke-width="1"/>`,
   "tee-pretty": `<path d="${TEE}" fill="#ffffff" stroke="#f25fc4" stroke-width="2.6" stroke-linejoin="round"/><rect x="54" y="72" width="32" height="20" fill="#f7b8d4" transform="rotate(-4 70 82)"/><text x="70" y="87" text-anchor="middle" font-family="Bodoni Moda,Georgia,serif" font-weight="900" font-size="12" fill="#161015">pretty</text>`,
   "tee-killer": `<path d="${TEE}" fill="#0b0a0c" stroke="#3a3340" stroke-width="1.3" stroke-linejoin="round"/><text x="70" y="92" text-anchor="middle" font-family="Anton,Impact,sans-serif" font-size="14" letter-spacing=".5" fill="#ff3fae" style="filter:drop-shadow(0 0 3px #ff3fae)">KILLER</text>`
 };
 const SHOES = {
   boots: `<path d="M52 196Q60 194 69 196L67 246Q70 252 70 259H47Q48 252 54 246Z" fill="#0b0a0c" stroke="#ff3fae" stroke-width="1.1" stroke-linejoin="round"/><path d="M88 196Q80 194 71 196L73 246Q70 252 70 259H93Q92 252 86 246Z" fill="#0b0a0c" stroke="#ff3fae" stroke-width="1.1" stroke-linejoin="round"/><path d="M53 204H68M87 204H72" stroke="#2c272f" stroke-width="1"/>`,
+  heels: `<path d="M57 246Q63 244 67 247L68 255Q62 257 56 255L52 259H49L51 252Q53 247 57 246Z" fill="#f25fc4" stroke="#a8326f" stroke-width="1" stroke-linejoin="round"/><path d="M83 246Q77 244 73 247L72 255Q78 257 84 255L88 259H91L89 252Q87 247 83 246Z" fill="#f25fc4" stroke="#a8326f" stroke-width="1" stroke-linejoin="round"/>`,
   tbd: `<path d="M49 251H67L69 259H47Z M91 251H73L71 259H93Z" fill="none" stroke="#f25fc4" stroke-width="1.4" stroke-dasharray="3 2"/><text x="97" y="259" font-family="Special Elite,monospace" font-size="11" fill="#f25fc4">? shoes</text>`
 };
 // mannequin body: a dress-form style figure on a stand, shaded with a soft gradient
