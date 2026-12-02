@@ -330,10 +330,15 @@ const PRODUCTS = [
     make: [ { what:"Tour Book", where:"Barnes & Noble Press · build a book", url:BN_PRESS } ],
     items: [
       { side:"both", name:"Hardcover", note:"The cover" },
-      { side:"both", name:"480 pages" },
-      { side:"both", tba:true },
-      { side:"both", tba:true },
-      { side:"both", tba:true }
+      { side:"both", name:"480 pages", note:"The sections below add up to 480" },
+      { side:"both", name:"Opening", qty:"8 pages", note:"Title page, a letter from Finn, contents" },
+      { side:"both", name:"The tour", qty:"8 pages", note:"The Pretty (AM) and Killer (PM) shows explained" },
+      { side:"both", name:"Songs", qty:"360 pages", note:"30 songs (15 Pretty + 15 Killer) × 12 pages: title page 1, lyrics 2, show photos 6, Finn's notes 2, fan chant 1" },
+      { side:"both", name:"Outfits", qty:"24 pages", note:"6 outfits × 4 pages" },
+      { side:"both", name:"Behind the scenes", qty:"32 pages", note:"Rehearsals and practice" },
+      { side:"both", name:"Show day", qty:"24 pages", note:"Doors, the merch stand, the crowd" },
+      { side:"both", name:"Fans", qty:"16 pages", note:"Chants, guestbook messages, photo booth pictures" },
+      { side:"both", name:"Thank you + credits", qty:"8 pages" }
     ]
   },
   { id: "outfits", name: "Outfits", outfits: true },
@@ -704,7 +709,7 @@ function render(){
   $("#list").innerHTML = items.length ? items.map(it => `<label class="item${done[it.key] ? " done" : ""}${it.tba ? " tba" : ""}">
       <input type="checkbox" data-k="${esc(it.key)}" ${done[it.key] ? "checked" : ""}>
       <div><h3>${it.tba ? "To be announced" : esc(it.name)}</h3>${it.note ? `<p>${esc(it.note)}</p>` : ""}${PRODUCT.versions.length > 1 && it.side === "both" ? `<span class="tag">Both versions</span>` : ""}</div>
-      <span class="qty">${it.qty ? "× " + esc(it.qty) : ""}</span>
+      <span class="qty">${it.qty ? (/^\d+$/.test(it.qty) ? "× " : "") + esc(it.qty) : ""}</span>
     </label>`).join("") : `<div class="empty">Nothing listed yet.</div>`;
   renderPhotobook();
 }
