@@ -340,7 +340,7 @@ const PRODUCTS = [
       { side:"both", name:"480 pages", note:"The sections below add up to 480" },
       { side:"both", name:"Opening", qty:"8 pages", note:"Title page, a letter from Finn, contents" },
       { side:"both", name:"The tour", qty:"8 pages", note:"The Pretty (AM) and Killer (PM) shows explained" },
-      { side:"both", name:"Songs", qty:"360 pages", note:"30 songs (15 Pretty + 15 Killer) × 12 pages: title page 1, lyrics 2, show photos 6, Finn's notes 2, fan chant 1" },
+      { side:"both", name:"Songs", qty:"360 pages", note:"30 songs (15 Pretty + 15 Killer) × 12 pages: title page 1, favorite lyrics 2 (full lyrics are in the K-pop CD), show photos 6, Finn's notes 2, fan chant 1" },
       { side:"both", name:"Outfits", qty:"24 pages", note:"6 outfits × 4 pages" },
       { side:"both", name:"Behind the scenes", qty:"32 pages", note:"Rehearsals and practice" },
       { side:"both", name:"Show day", qty:"24 pages", note:"Doors, the merch stand, the crowd" },
@@ -724,7 +724,7 @@ function render(){
 }
 /* TOUR BOOK: 480 pages, in order. Songs are the 15 Pretty then the 15 Killer songs from the tracklist,
    12 pages each (TB_SONG_PAGES). Same plan as the Canva template. */
-const TB_SONG_PAGES = ["Title", "Lyrics", "Lyrics", "Photo", "Photo", "Photo", "Photo", "Photo", "Photo", "Finn's notes", "Finn's notes", "Fan chant"];
+const TB_SONG_PAGES = ["Title", "Favorite lyric", "Favorite lyric", "Photo", "Photo", "Photo", "Photo", "Photo", "Photo", "Finn's notes", "Finn's notes", "Fan chant"];
 const TOURBOOK = [
   { k:"opening", name:"Opening", n:8, what:"Title page, a letter from Finn, contents" },
   { k:"tour", name:"The tour", n:8, what:"The Pretty (AM) and Killer (PM) shows explained" },
