@@ -269,6 +269,12 @@ h2{margin:40px 0 6px;font:900 34px/1.1 var(--display)}
     <div class="pages" id="pbPages"></div>
     <div class="songs" id="pbSongs"></div>
   </section>
+  <section id="tb" hidden>
+    <h2>Pages</h2>
+    <p class="pb-sum" id="tbSum"></p>
+    <div class="pages" id="tbPages"></div>
+    <div class="songs" id="tbSongs"></div>
+  </section>
   <section id="outfitView" hidden>
     <p class="pb-sum">3 outfits for each side, one for each part of the show (and each part's outfit page in the photobook). Type a price in the $ box under each piece to see what each outfit costs and how much of your clothing budget is left (a piece in more than one outfit only counts once). Tap + Photo to add idea pictures to an outfit. Prices, ready ticks and photos are saved on this device only.</p>
     <div class="o-budget" id="oBudget"></div>
@@ -327,6 +333,7 @@ const PRODUCTS = [
     name: "Pretty Killer Tour Book",
     meta: ["$45", "Hardcover", "480 pages", "One version", "Pre-order · after the show"],
     versions: [ { key:"both", label:"Tour Book" } ],
+    tourbook: true,
     make: [ { what:"Tour Book", where:"Barnes & Noble Press · build a book", url:BN_PRESS } ],
     items: [
       { side:"both", name:"Hardcover", note:"The cover" },
@@ -419,6 +426,7 @@ function openProduct(id){
   $("#tabs").hidden = versions.length < 2;
   $("#tabs").innerHTML = versions.map(x => `<button class="tab" type="button" data-v="${x.key}">${esc(x.label)}</button>`).join("");
   $("#pb").hidden = !PRODUCT.photobook;
+  $("#tb").hidden = !PRODUCT.tourbook;
   $("#make").hidden = !(PRODUCT.make || []).length;
   $("#makeList").innerHTML = (PRODUCT.make || []).map(m => `<a href="${esc(m.url)}" target="_blank" rel="noopener"><b>${esc(m.what)}</b><span>${esc(m.where)} ↗</span></a>`).join("");
   const isLinks = !!PRODUCT.links, isOutfits = !!PRODUCT.outfits, isLists = !!PRODUCT.lists, view = PRODUCT.view || "";
@@ -712,6 +720,37 @@ function render(){
       <span class="qty">${it.qty ? (/^\d+$/.test(it.qty) ? "× " : "") + esc(it.qty) : ""}</span>
     </label>`).join("") : `<div class="empty">Nothing listed yet.</div>`;
   renderPhotobook();
+  renderTourbook();
+}
+/* TOUR BOOK: 480 pages, in order. Songs are the 15 Pretty then the 15 Killer songs from the tracklist,
+   12 pages each (TB_SONG_PAGES). Same plan as the Canva template. */
+const TB_SONG_PAGES = ["Title", "Lyrics", "Lyrics", "Photo", "Photo", "Photo", "Photo", "Photo", "Photo", "Finn's notes", "Finn's notes", "Fan chant"];
+const TOURBOOK = [
+  { k:"opening", name:"Opening", n:8, what:"Title page, a letter from Finn, contents" },
+  { k:"tour", name:"The tour", n:8, what:"The Pretty (AM) and Killer (PM) shows explained" },
+  { songs:"pretty" }, { songs:"killer" },
+  { k:"outfits", name:"Outfits", n:24, what:"6 outfits × 4 pages" },
+  { k:"bts", name:"Behind the scenes", n:32, what:"Rehearsals and practice" },
+  { k:"showday", name:"Show day", n:24, what:"Doors, the merch stand, the crowd" },
+  { k:"fans", name:"Fans", n:16, what:"Chants, guestbook messages, photo booth pictures" },
+  { k:"thanks", name:"Thank you + credits", n:8, what:"" }
+];
+function renderTourbook(){
+  if (!PRODUCT || !PRODUCT.tourbook) return;
+  const per = TB_SONG_PAGES.length, songs = tracks.pretty.length + tracks.killer.length;
+  const total = TOURBOOK.reduce((a, s) => a + (s.songs ? tracks[s.songs].length * per : s.n), 0);
+  $("#tbSum").textContent = `${songs} songs × ${per} pages + the other sections = ${total} pages. Tick each one off when it's done.`;
+  $("#tbPages").innerHTML = `<div class="pgrid" aria-label="The ${per} pages of a song, in order">${TB_SONG_PAGES.map(t => `<span>${esc(t)}</span>`).join("")}</div>`;
+  const row = (k, no, name, pages, cls = "") => `<label class="song${cls}${done[k] ? " done" : ""}"><input type="checkbox" data-k="${k}" ${done[k] ? "checked" : ""}>
+      <span class="no">${no}</span><span class="nm">${name}</span><span class="pg">${pages} pages</span></label>`;
+  let html = "", page = 1;
+  TOURBOOK.forEach(s => {
+    if (s.songs){
+      html += `<div class="part">${s.songs === "pretty" ? "Pretty" : "Killer"} songs · p. ${page}–${page + tracks[s.songs].length * per - 1}</div>`;
+      tracks[s.songs].forEach((t, i) => { html += row(`tb:${s.songs}:${i}`, String(i + 1).padStart(2, "0"), esc(t || "To be announced"), per); page += per; });
+    } else { html += `<div class="part">${esc(s.name)} · p. ${page}–${page + s.n - 1}</div>` + row(`tb:${s.k}`, "+", esc(s.what || s.name), s.n, " extra"); page += s.n; }
+  });
+  $("#tbSongs").innerHTML = html;
 }
 function renderPhotobook(){
   if (!PRODUCT.photobook) return;
@@ -739,7 +778,7 @@ fetch("https://firestore.googleapis.com/v1/projects/finn-pretty-killer-tix/datab
   .then(r => r.json()).then(d => {
     const f = d.fields || {}, list = side => ((f[side] && f[side].arrayValue.values) || []).map(x => x.stringValue || "");
     const p = list("pretty"), k = list("killer");
-    if (p.length || k.length){ tracks = { pretty: p.length ? p : tracks.pretty, killer: k.length ? k : tracks.killer }; renderPhotobook();
+    if (p.length || k.length){ tracks = { pretty: p.length ? p : tracks.pretty, killer: k.length ? k : tracks.killer }; renderPhotobook(); renderTourbook();
       if (PRODUCT && PRODUCT.view && PRODUCT.view !== "budget" && PRODUCT.view !== "showday") EXTRA_VIEWS[PRODUCT.view](); }
   }).catch(() => {});
 document.addEventListener("click", e => {
