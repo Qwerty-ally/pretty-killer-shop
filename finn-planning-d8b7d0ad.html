@@ -266,6 +266,11 @@ h2{margin:40px 0 6px;font:900 34px/1.1 var(--display)}
 .mp-row .num{font:700 15px var(--mono);color:var(--accent);white-space:nowrap}
 .mp-row ul{grid-column:2/-1;margin:0;padding-left:18px;font-size:14px}
 .mp-row .note{grid-column:2/-1;margin:0;font:13px var(--mono);color:var(--muted)}
+.qa-head{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
+.qa-head h3{flex:1;min-width:0;overflow-wrap:anywhere}
+.qa-who{font:600 12px var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.qa-tag{display:inline-block;margin-left:6px;padding:1px 7px;font:600 10px/1.5 var(--mono);text-transform:uppercase;letter-spacing:.1em;border:1px solid var(--accent);color:var(--accent);border-radius:99px}
+.x-card.practiced{opacity:.6}
 @media print{
   .cd,.ptabs,.x-sides,.x-tools,.no-print,.foot{display:none!important}
   body{background:#fff!important;color:#000!important}
@@ -324,6 +329,7 @@ h2{margin:40px 0 6px;font:900 34px/1.1 var(--display)}
   <section id="chantsView" hidden><div id="chBody"></div></section>
   <section id="runsheetView" hidden><div id="rsBody"></div></section>
   <section id="pickupView" hidden><div id="mpBody"></div></section>
+  <section id="qaView" hidden><div id="qaBody"></div></section>
   <p class="foot" id="foot">Ticking an item marks it ready. The ticks are saved on this device only.</p>
 </div>
 
@@ -384,6 +390,7 @@ const PRODUCTS = [
   { id: "showday", name: "Show day", view: "showday" },
   { id: "runsheet", name: "Run sheet", view: "runsheet" },
   { id: "pickup", name: "Merch pickup", view: "pickup" },
+  { id: "qa", name: "Q&A cheat sheet", view: "qa" },
   { id: "lists", name: "Lists", lists: true },
   { id: "links", name: "Shop links", links: true },
   { id: "budget", name: "Budget", view: "budget" }
@@ -1243,6 +1250,78 @@ document.addEventListener("input", e => {
   if (e.target.id !== "mpSearch") return; mpQ = e.target.value; renderPickup();
   const s = $("#mpSearch"); s.focus(); s.setSelectionRange(s.value.length, s.value.length);
 });
+// ---- Q&A cheat sheet: fans' questions (sent from the show day page) + your own, each with your answer ideas ----
+const QA_STARTERS = [
+  "How did you come up with Pretty Killer?",
+  "Why is the tour split into a Pretty side and a Killer side?",
+  "What's your favorite song on the Pretty side?",
+  "What's your favorite song on the Killer side?",
+  "Which song was the hardest to write?",
+  "Which outfit is your favorite?",
+  "What was the hardest part of putting on this show?",
+  "What does LIVE mean? What's next after Pretty Killer?",
+  "Will there be another tour?",
+  "Who inspires your music?"
+];
+let qa = xLoad("pk-qa", null);
+if (!qa || !Array.isArray(qa.mine)) qa = { mine: QA_STARTERS.map((q, i) => ({ id: "s" + i, q })), ans: {}, done: {} };
+const saveQa = () => xKeep("pk-qa", qa);
+let qaFans = null, qaFansErr = "", qaFilter = "all", qaLoading = false;
+const QA_FS = "https://firestore.googleapis.com/v1/projects/finn-pretty-killer-tix/databases/(default)/documents/questions?pageSize=300&key=AIzaSyDwUNNHtLV-SBcfA00O5lSNW9QlBHR8RKI";
+async function loadFanQuestions(){
+  qaLoading = true;
+  try {
+    const r = await fetch(QA_FS, { cache: "no-store" }), d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(r.status);
+    qaFans = (d.documents || []).map(doc => { const f = doc.fields || {}; return { id: "f:" + doc.name.split("/").pop(), q: (f.question || {}).stringValue || "", who: (f.name || {}).stringValue || "", show: (f.show || {}).stringValue || "both", at: Date.parse((f.createdAt || {}).timestampValue || doc.createTime) || 0 }; })
+      .filter(x => x.q).sort((a, b) => a.at - b.at);
+    qaFansErr = "";
+  } catch(e){ qaFans = null; qaFansErr = "Fan questions show up here once the Q&A box on the show day page is turned on (the Firebase rules need publishing)."; }
+  qaLoading = false;
+  if (PRODUCT && PRODUCT.view === "qa") renderQa();
+}
+function renderQa(focusAdd){
+  document.documentElement.dataset.side = timeSide();
+  const fans = (qaFans || []).filter(x => qaFilter === "all" || qaFilter === "mine" ? qaFilter === "all" : x.show === qaFilter || x.show === "both");
+  const mine = qaFilter === "all" || qaFilter === "mine" ? qa.mine : [];
+  const all = [...(qaFans || []), ...qa.mine], answered = all.filter(x => (qa.ans[x.id] || "").trim()).length;
+  const lbl = { killer:"Killer", pretty:"Pretty", both:"Either show" };
+  const card = (x, fan) => `<div class="x-card${qa.done[x.id] ? " practiced" : ""}">
+      <div class="qa-head"><h3>${esc(x.q)}</h3>${fan ? "" : `<button class="lm-x no-print" type="button" data-qa-rm="${esc(x.id)}" aria-label="Remove question">×</button>`}</div>
+      <span class="qa-who">${fan ? `From ${esc(x.who || "a fan")}<span class="qa-tag">${esc(lbl[x.show] || "")}</span>` : "Your practice question"}</span>
+      <textarea class="ch-text" data-qa-ans="${esc(x.id)}" rows="3" placeholder="Your answer: a few words or bullet points" aria-label="Your answer to: ${esc(x.q)}">${esc(qa.ans[x.id] || "")}</textarea>
+      <label class="ord no-print"><input type="checkbox" data-qa-done="${esc(x.id)}" ${qa.done[x.id] ? "checked" : ""}> Practiced</label>
+    </div>`;
+  $("#qaBody").innerHTML =
+    `<div class="x-sides" role="group" aria-label="Show">${[["all","All"],["killer","Killer fans"],["pretty","Pretty fans"],["mine","Mine"]].map(([k, t]) => `<button class="tab" type="button" data-qa-f="${k}" aria-pressed="${qaFilter === k}">${t}</button>`).join("")}</div>`
+    + `<div class="x-stats"><span><b>${(qaFans || []).length}</b> from fans</span><span><b>${qa.mine.length}</b> of yours</span><span><b>${answered}</b> of ${all.length} answered</span></div>`
+    + `<p class="pb-sum">Write a short answer for each question so you're ready for the Q&amp;A (8:05 PM Killer, 10:05 AM Pretty). Fans' questions come from the show day page; add your own practice questions below. Answers are saved on this device only.</p>`
+    + `<div class="x-tools no-print"><button class="lm-btn" type="button" data-qa-reload>${qaLoading ? "Loading…" : "Check for new fan questions"}</button><button class="lm-btn" type="button" data-qa-print>Print</button></div>`
+    + (qaFilter !== "mine" ? `<h2 class="sl-part">From fans</h2>` + (qaFansErr ? `<p class="lm-empty">${esc(qaFansErr)}</p>` : fans.length ? fans.map(x => card(x, true)).join("") : `<p class="lm-empty">${qaFans ? "No fan questions yet." : "Loading…"}</p>`) : "")
+    + (mine.length || qaFilter === "all" || qaFilter === "mine" ? `<h2 class="sl-part">Your practice questions</h2>` + mine.map(x => card(x, false)).join("")
+      + `<form class="lm-add no-print" id="qaAdd"><input maxlength="200" placeholder="Add a question you think fans will ask" aria-label="Add a practice question" autocomplete="off"><button class="lm-btn" type="submit">Add</button></form>` : "");
+  if (focusAdd){ const f = document.querySelector("#qaAdd input"); if (f) f.focus(); }
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-qa-f],[data-qa-rm],[data-qa-reload],[data-qa-print]"); if (!b) return;
+  if (b.dataset.qaF){ qaFilter = b.dataset.qaF; return renderQa(); }
+  if (b.dataset.qaRm){ qa.mine = qa.mine.filter(x => x.id !== b.dataset.qaRm); delete qa.ans[b.dataset.qaRm]; delete qa.done[b.dataset.qaRm]; saveQa(); return renderQa(); }
+  if ("qaPrint" in b.dataset) return window.print();
+  loadFanQuestions(); renderQa();
+});
+document.addEventListener("input", e => {
+  const t = e.target.closest("[data-qa-ans]"); if (!t) return;
+  t.value.trim() ? qa.ans[t.dataset.qaAns] = t.value : delete qa.ans[t.dataset.qaAns]; saveQa();
+  const all = [...(qaFans || []), ...qa.mine], st = document.querySelectorAll("#qaBody .x-stats b")[2];
+  if (st) st.textContent = all.filter(x => (qa.ans[x.id] || "").trim()).length;
+});
+document.addEventListener("change", e => { const c = e.target.closest("[data-qa-done]"); if (!c) return; c.checked ? qa.done[c.dataset.qaDone] = true : delete qa.done[c.dataset.qaDone]; saveQa(); renderQa(); });
+document.addEventListener("submit", e => {
+  if (e.target.id !== "qaAdd") return; e.preventDefault();
+  const v = e.target.querySelector("input").value.trim(); if (!v) return;
+  qa.mine.push({ id: xId(), q: v }); saveQa(); renderQa(true);
+});
+EXTRA_VIEWS.qa = () => { renderQa(); if (!qaFans && !qaLoading) loadFanQuestions(); };
 EXTRA_VIEWS.pickup = () => { renderPickup(); if (!mpOrders && !mpLoading) loadPickup(); };
 
 openProduct(location.hash.slice(1));
