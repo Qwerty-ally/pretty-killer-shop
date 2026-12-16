@@ -244,6 +244,33 @@ h2{margin:40px 0 6px;font:900 34px/1.1 var(--display)}
 .vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none}
 #lightbox{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.86);display:grid;place-items:center;padding:16px;cursor:zoom-out;border:0;width:100%;height:100%}
 #lightbox img{max-width:100%;max-height:88vh;border-radius:var(--radius)}
+/* run sheet + merch pickup */
+.rs-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.rs-row{display:grid;grid-template-columns:auto 112px 1fr;gap:10px;align-items:start;background:var(--surface);padding:12px 14px;border-radius:var(--radius);box-shadow:var(--shadow)}
+.rs-row input{width:20px;height:20px;margin:2px 0 0;accent-color:var(--accent)}
+.rs-row time{font:700 14px var(--mono);color:var(--accent);white-space:nowrap}
+.rs-row b{display:block}
+.rs-row small{display:block;font:13px/1.45 var(--body);color:var(--muted);margin-top:2px}
+.rs-row.done{opacity:.5}
+.rs-row.done b{text-decoration:line-through}
+.rs-row.stop{border-left:5px solid #e0245e}
+.rs-row.stop b{color:#e0245e}
+.rs-row.now{outline:3px solid var(--accent);outline-offset:2px}
+.rs-songs{margin:6px 0 0;padding-left:20px;font-size:14px}
+.x-tools{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px;align-items:center}
+.x-tools input,.x-tools select{min-height:40px;padding:6px 10px;font:15px var(--body);color:var(--ink);background:var(--surface);border:1.5px solid var(--line);border-radius:var(--radius);min-width:0}
+.x-tools input[type=search]{flex:1 1 200px}
+.mp-row{display:grid;grid-template-columns:auto 1fr auto;gap:6px 14px;align-items:start;background:var(--surface);padding:12px 14px;border-radius:var(--radius);box-shadow:var(--shadow);border-left:4px solid var(--accent)}
+.mp-row.done{opacity:.5;border-left-color:#2fbf71}
+.mp-row input{width:22px;height:22px;accent-color:var(--accent)}
+.mp-row .num{font:700 15px var(--mono);color:var(--accent);white-space:nowrap}
+.mp-row ul{grid-column:2/-1;margin:0;padding-left:18px;font-size:14px}
+.mp-row .note{grid-column:2/-1;margin:0;font:13px var(--mono);color:var(--muted)}
+@media print{
+  .cd,.ptabs,.x-sides,.x-tools,.no-print,.foot{display:none!important}
+  body{background:#fff!important;color:#000!important}
+  .rs-row,.mp-row,.x-card{box-shadow:none!important;border:1px solid #999;break-inside:avoid;outline:0!important}
+}
 .ch-text{width:100%;min-height:72px;padding:10px 12px;font:15px/1.45 var(--body);color:var(--ink);background:var(--ground);border:1.5px solid var(--line);border-radius:var(--radius);resize:vertical}
 .ch-text:focus{outline:2px solid var(--accent);outline-offset:1px}
 </style>
@@ -295,6 +322,8 @@ h2{margin:40px 0 6px;font:900 34px/1.1 var(--display)}
   <section id="budgetView" hidden><div id="bgBody"></div></section>
   <button id="lightbox" type="button" aria-label="Close photo" hidden><img alt=""></button>
   <section id="chantsView" hidden><div id="chBody"></div></section>
+  <section id="runsheetView" hidden><div id="rsBody"></div></section>
+  <section id="pickupView" hidden><div id="mpBody"></div></section>
   <p class="foot" id="foot">Ticking an item marks it ready. The ticks are saved on this device only.</p>
 </div>
 
@@ -353,6 +382,8 @@ const PRODUCTS = [
   { id: "practice", name: "Practice", view: "practice" },
   { id: "chants", name: "Fan chants", view: "chants" },
   { id: "showday", name: "Show day", view: "showday" },
+  { id: "runsheet", name: "Run sheet", view: "runsheet" },
+  { id: "pickup", name: "Merch pickup", view: "pickup" },
   { id: "lists", name: "Lists", lists: true },
   { id: "links", name: "Shop links", links: true },
   { id: "budget", name: "Budget", view: "budget" }
@@ -1108,6 +1139,111 @@ document.addEventListener("input", e => {
 });
 document.addEventListener("click", e => { const b = e.target.closest("[data-ch-side]"); if (b){ chSide = b.dataset.chSide; renderChants(); } });
 EXTRA_VIEWS.chants = renderChants;
+
+// ---- Run sheet: the show minute by minute, with Finn's cues. Killer is PM; Pretty is the same 2 hours later, AM. ----
+const RUN = [
+  { t:"6:30", end:"6:45", what:"Get ready", cue:"Snack table out (popcorn and the drinks), merch stand set up with the pickup list, teasers and intro film ready to play, admin page open." },
+  { t:"6:45", end:"6:55", what:"Fans arrive", cue:"They wait outside the doors." },
+  { t:"6:57", what:"Your first appearance", cue:"Go out to the fans waiting outside the doors.", big:true },
+  { t:"7:00", what:"Doors open · merch stand opens", cue:"Hand out online orders (name + order number). The Merch pickup tab has the list." },
+  { t:"7:10", what:"Doors and merch close", cue:"Everyone in their seats. Start the music video teasers, short videos and photos." },
+  { t:"7:14", what:"No one comes in after this", cue:"Close the doors for good. That's final.", stop:true },
+  { t:"7:15", what:"Intro film · concert starts", cue:"Play the intro film. On the admin page, press start for this show (the guestbook opens 50 minutes later).", big:true },
+  { t:"7:15", end:"8:05", what:"Concert", setlist:true, big:true },
+  { t:"8:05", end:"8:15", what:"Photos and Q&A", cue:"Answer the questions fans sent (they're on the admin page, under Q&A questions). The guestbook opens now." },
+  { t:"8:15", what:"Done", cue:"Thank everyone. Clean up the snack table and pack up the merch stand." }
+];
+const rsTime = (side, t) => { if (!t) return ""; const [h, m] = t.split(":").map(Number); return `${side === "pretty" ? h + 2 : h}:${String(m).padStart(2, "0")}`; };
+const rsLabel = (side, it) => rsTime(side, it.t) + (it.end ? "–" + rsTime(side, it.end) : "") + (side === "pretty" ? " AM" : " PM");
+let rsDone = xLoad("pk-runsheet", {}), rsSide = timeSide();
+function renderRunsheet(){
+  document.documentElement.dataset.side = rsSide;
+  const now = new Date(), show = SHOWS.find(x => x.side === rsSide), today = +show.at === +new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const mins = t => { const [h, m] = rsTime(rsSide, t).split(":").map(Number); return (rsSide === "pretty" ? h : h + 12) * 60 + m; };
+  const cur = today ? (n => RUN.findIndex((it, i) => n >= mins(it.t) && n < (RUN[i + 1] ? mins(RUN[i + 1].t) : mins(it.end || it.t) + 15)))(now.getHours() * 60 + now.getMinutes()) : -1;
+  const parts = getSetlist(rsSide);
+  $("#rsBody").innerHTML = sidePicker(rsSide, "data-rs-side", { killer:"Killer · Sat Feb 27 · PM", pretty:"Pretty · Sun Feb 28 · AM" })
+    + `<div class="x-tools no-print"><button class="lm-btn" type="button" data-rs-print>Print</button><button class="lm-btn" type="button" data-rs-reset>Untick all</button></div>`
+    + `<p class="pb-sum">${esc(show.name)} · ${esc(show.day)}. Tick each cue as you do it. On show day the current step is outlined. Saved on this device only.</p>`
+    + `<ol class="rs-list">${RUN.map((it, i) => { const k = `${rsSide}:${i}`, on = !!rsDone[k];
+      return `<li class="rs-row${on ? " done" : ""}${it.stop ? " stop" : ""}${i === cur ? " now" : ""}">
+        <input type="checkbox" data-rs="${k}" ${on ? "checked" : ""} aria-label="Done: ${esc(it.what)}">
+        <time>${rsLabel(rsSide, it)}</time>
+        <div><b>${esc(it.what)}</b>${it.cue ? `<small>${esc(it.cue)}</small>` : ""}
+        ${it.setlist ? parts.map((pt, n) => pt.length ? `<small>Part ${n + 1}</small><ol class="rs-songs">${pt.map(sg => `<li>${esc(sg)}</li>`).join("")}</ol>` : "").join("") : ""}</div></li>`; }).join("")}</ol>`;
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-rs-side],[data-rs-print],[data-rs-reset]"); if (!b) return;
+  if (b.dataset.rsSide){ rsSide = b.dataset.rsSide; return renderRunsheet(); }
+  if ("rsPrint" in b.dataset) return window.print();
+  Object.keys(rsDone).forEach(k => { if (k.startsWith(rsSide + ":")) delete rsDone[k]; }); xKeep("pk-runsheet", rsDone); renderRunsheet();
+});
+document.addEventListener("change", e => { const c = e.target.closest("[data-rs]"); if (!c) return; c.checked ? rsDone[c.dataset.rs] = true : delete rsDone[c.dataset.rs]; xKeep("pk-runsheet", rsDone); renderRunsheet(); });
+EXTRA_VIEWS.runsheet = renderRunsheet;
+
+// ---- Merch pickup: online orders to hand out at the stand. Uses the shop admin's password
+// (saved on this device when you open the shop admin page) and the same "Picked up" ticks. ----
+const ORDERS_URL = "https://pretty-killer-checkout.vercel.app/api/orders";
+let mpOrders = null, mpErr = "", mpQ = "", mpHide = false, mpLoading = false;
+const mpDone = new Set(xLoad("pk-admin-done", []));
+const mpMoney = c => "$" + ((c || 0) / 100).toFixed(2);
+async function loadPickup(){
+  const pw = xLoad("pk-admin-pw", "");
+  if (!pw){ mpOrders = null; mpErr = ""; return renderPickup(); }
+  mpLoading = true; renderPickup();
+  try {
+    const r = await fetch(ORDERS_URL, { headers: { "X-Admin-Key": pw }, cache: "no-store" });
+    const d = await r.json().catch(() => ({}));
+    if (r.status === 401){ xKeep("pk-admin-pw", ""); mpOrders = null; mpErr = "Wrong password."; }
+    else if (!r.ok) throw new Error(d.error || "");
+    else { mpOrders = (d.orders || []).filter(o => !o.manual); mpErr = ""; }
+  } catch(e){ mpErr = "The orders didn't load. Check your connection and try again."; }
+  mpLoading = false; renderPickup();
+}
+function renderPickup(){
+  document.documentElement.dataset.side = timeSide();
+  const body = $("#mpBody");
+  if (!xLoad("pk-admin-pw", "")){
+    body.innerHTML = `<p class="pb-sum">Type the shop admin password to see the online orders to hand out at the merch stand.</p>
+      <form class="lm-new" id="mpLogin"><input id="mpPw" type="password" autocomplete="current-password" placeholder="Shop admin password" aria-label="Shop admin password"><button class="lm-btn" type="submit">Open orders</button></form>
+      ${mpErr ? `<p class="x-next"><b>${esc(mpErr)}</b></p>` : ""}`;
+    return;
+  }
+  if (!mpOrders){ body.innerHTML = `<p class="x-next">${mpLoading ? "Loading orders…" : esc(mpErr || "")}</p><button class="lm-btn no-print" type="button" data-mp-reload>Try again</button>`; return; }
+  const q = mpQ.toLowerCase();
+  const list = mpOrders.filter(o => (!mpHide || !mpDone.has(o.order)) && (!q || `${o.name} ${o.order}`.toLowerCase().includes(q)))
+    .sort((a, b) => String(a.name || "").localeCompare(String(b.name || "")));
+  const left = mpOrders.filter(o => !mpDone.has(o.order)).length;
+  body.innerHTML = `<div class="x-stats"><span><b>${mpOrders.length}</b> online orders</span><span><b>${left}</b> to hand out</span><span><b>${mpOrders.length - left}</b> picked up</span></div>`
+    + `<p class="pb-sum">Hand out at the stand, 7:00–7:10 PM (Killer) and 9:00–9:10 AM (Pretty). Ask for the name and the order number. Sorted by name. "Picked up" ticks match the shop admin page on this device.</p>`
+    + `<div class="x-tools no-print"><input type="search" id="mpSearch" placeholder="Search name or order number" value="${esc(mpQ)}" aria-label="Search orders">
+       <label class="ord"><input type="checkbox" id="mpHide" ${mpHide ? "checked" : ""}> Hide picked up</label>
+       <button class="lm-btn" type="button" data-mp-reload>${mpLoading ? "Loading…" : "Refresh"}</button><button class="lm-btn" type="button" data-mp-print>Print</button></div>`
+    + (list.length ? `<div class="bg-list">${list.map(o => { const on = mpDone.has(o.order); return `<article class="mp-row${on ? " done" : ""}">
+        <input type="checkbox" data-mp="${esc(o.order)}" ${on ? "checked" : ""} aria-label="Picked up: ${esc(o.order)}">
+        <div><b>${esc(o.name || "(no name)")}</b></div><span class="num">${esc(o.order || "—")}</span>
+        <ul>${(o.items || []).map(i => `<li>${i.qty} × ${esc(i.name)}</li>`).join("")}${o.freeMovie ? "<li>1 × Pretty Killer: The Movie (secret code, free)</li>" : ""}</ul>
+        ${o.note ? `<p class="note">Note: ${esc(o.note)}</p>` : ""}<p class="note">${mpMoney(o.total)} · paid online</p></article>`; }).join("")}</div>`
+      : `<p class="lm-empty">${mpOrders.length ? "No orders match." : "No online orders yet."}</p>`);
+}
+document.addEventListener("submit", e => {
+  if (e.target.id !== "mpLogin") return; e.preventDefault();
+  const v = $("#mpPw").value.trim(); if (!v) return; xKeep("pk-admin-pw", v); loadPickup();
+});
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-mp-reload],[data-mp-print]"); if (!b) return;
+  if ("mpPrint" in b.dataset) return window.print(); loadPickup();
+});
+document.addEventListener("change", e => {
+  if (e.target.id === "mpHide"){ mpHide = e.target.checked; return renderPickup(); }
+  const c = e.target.closest("[data-mp]"); if (!c) return;
+  c.checked ? mpDone.add(c.dataset.mp) : mpDone.delete(c.dataset.mp); xKeep("pk-admin-done", [...mpDone]); renderPickup();
+});
+document.addEventListener("input", e => {
+  if (e.target.id !== "mpSearch") return; mpQ = e.target.value; renderPickup();
+  const s = $("#mpSearch"); s.focus(); s.setSelectionRange(s.value.length, s.value.length);
+});
+EXTRA_VIEWS.pickup = () => { renderPickup(); if (!mpOrders && !mpLoading) loadPickup(); };
 
 openProduct(location.hash.slice(1));
 </script>
