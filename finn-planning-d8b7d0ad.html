@@ -271,11 +271,16 @@ h2{margin:40px 0 6px;font:900 34px/1.1 var(--display)}
 .qa-who{font:600 12px var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
 .qa-tag{display:inline-block;margin-left:6px;padding:1px 7px;font:600 10px/1.5 var(--mono);text-transform:uppercase;letter-spacing:.1em;border:1px solid var(--accent);color:var(--accent);border-radius:99px}
 .x-card.practiced{opacity:.6}
+.qa-pick{display:flex;align-items:flex-start;gap:12px}
+.qa-pick input{flex:none;width:22px;height:22px;margin:4px 0 0;accent-color:var(--accent)}
+.qa-pick > div{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.x-card.qa-off{opacity:.5}
 @media print{
   .cd,.ptabs,.x-sides,.x-tools,.no-print,.foot{display:none!important}
   :root,:root[data-side]{--ground:#fff;--surface:#fff;--ink:#000;--muted:#333;--accent:#000;--line:#999;color-scheme:light}
   *,*::before,*::after{background:#fff!important;color:#000!important;text-shadow:none!important;box-shadow:none!important}
   body{background:#fff!important;color:#000!important}
+  .qa-off,.qa-pick > input{display:none!important}
   .rs-row,.mp-row,.x-card{box-shadow:none!important;border:1px solid #999;break-inside:avoid;outline:0!important}
 }
 .ch-text{width:100%;min-height:72px;padding:10px 12px;font:15px/1.45 var(--body);color:var(--ink);background:var(--ground);border:1.5px solid var(--line);border-radius:var(--radius);resize:vertical}
@@ -1254,13 +1259,15 @@ document.addEventListener("input", e => {
 });
 // ---- Q&A: the questions fans sent from the show day page ----
 let qaFans = null, qaFansErr = "", qaFilter = "all", qaLoading = false;
+const qaPicked = new Set(xLoad("pk-qa-print", []));   // ticked = goes on the printout (saved on this device)
+const saveQaPicked = () => xKeep("pk-qa-print", [...qaPicked]);
 const QA_FS = "https://firestore.googleapis.com/v1/projects/finn-pretty-killer-tix/databases/(default)/documents/questions?pageSize=300&key=AIzaSyDwUNNHtLV-SBcfA00O5lSNW9QlBHR8RKI";
 async function loadFanQuestions(){
   qaLoading = true;
   try {
     const r = await fetch(QA_FS, { cache: "no-store" }), d = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(r.status);
-    qaFans = (d.documents || []).map(doc => { const f = doc.fields || {}; return { q: (f.question || {}).stringValue || "", who: (f.name || {}).stringValue || "", show: (f.show || {}).stringValue || "both", at: Date.parse((f.createdAt || {}).timestampValue || doc.createTime) || 0 }; })
+    qaFans = (d.documents || []).map(doc => { const f = doc.fields || {}; return { id: doc.name.split("/").pop(), q: (f.question || {}).stringValue || "", who: (f.name || {}).stringValue || "", show: (f.show || {}).stringValue || "both", at: Date.parse((f.createdAt || {}).timestampValue || doc.createTime) || 0 }; })
       .filter(x => x.q).sort((a, b) => a.at - b.at);
     qaFansErr = "";
   } catch(e){ qaFans = null; qaFansErr = "The questions didn't load. Check your connection and tap Check for new questions."; }
@@ -1273,17 +1280,26 @@ function renderQa(){
   const list = (qaFans || []).filter(x => qaFilter === "all" || x.show === qaFilter || x.show === "both");
   $("#qaBody").innerHTML =
     `<div class="x-sides" role="group" aria-label="Show">${[["all","All"],["killer","Killer"],["pretty","Pretty"]].map(([k, t]) => `<button class="tab" type="button" data-qa-f="${k}" aria-pressed="${qaFilter === k}">${t}</button>`).join("")}</div>`
-    + `<div class="x-stats"><span><b>${list.length}</b> question${list.length === 1 ? "" : "s"}</span></div>`
-    + `<div class="x-tools no-print"><button class="lm-btn" type="button" data-qa-reload>${qaLoading ? "Loading…" : "Check for new questions"}</button><button class="lm-btn" type="button" data-qa-print>Print</button></div>`
+    + `<div class="x-stats no-print"><span><b>${list.length}</b> question${list.length === 1 ? "" : "s"}</span><span><b>${list.filter(x => qaPicked.has(x.id)).length}</b> picked to print</span></div>`
+    + `<p class="pb-sum no-print">Tick the questions you want on the printout. Only ticked ones print. Your ticks are saved on this device.</p>`
+    + `<div class="x-tools no-print"><button class="lm-btn" type="button" data-qa-print ${list.some(x => qaPicked.has(x.id)) ? "" : "disabled"}>Print picked</button><button class="lm-btn" type="button" data-qa-all>Tick all</button><button class="lm-btn" type="button" data-qa-none>Untick all</button><button class="lm-btn" type="button" data-qa-reload>${qaLoading ? "Loading…" : "Check for new questions"}</button></div>`
     + (qaFansErr ? `<p class="lm-empty">${esc(qaFansErr)}</p>`
-      : list.length ? list.map((x, i) => `<div class="x-card"><div class="qa-head"><h3>${String(i + 1).padStart(2, "0")} · ${esc(x.q)}</h3></div><span class="qa-who">From ${esc(x.who || "a fan")}<span class="qa-tag">${esc(lbl[x.show] || "")}</span></span></div>`).join("")
+      : list.length ? list.map((x, i) => { const on = qaPicked.has(x.id); return `<label class="x-card qa-pick${on ? "" : " qa-off"}"><input type="checkbox" data-qa-pick="${esc(x.id)}" ${on ? "checked" : ""} aria-label="Print this question"><div><h3>${esc(x.q)}</h3><span class="qa-who">From ${esc(x.who || "a fan")}<span class="qa-tag">${esc(lbl[x.show] || "")}</span></span></div></label>`; }).join("")
       : `<p class="lm-empty">${qaFans ? "No questions yet." : "Loading…"}</p>`);
 }
 document.addEventListener("click", e => {
-  const b = e.target.closest("[data-qa-f],[data-qa-reload],[data-qa-print]"); if (!b) return;
+  const b = e.target.closest("[data-qa-f],[data-qa-reload],[data-qa-print],[data-qa-all],[data-qa-none]"); if (!b) return;
   if (b.dataset.qaF){ qaFilter = b.dataset.qaF; return renderQa(); }
+  if ("qaAll" in b.dataset || "qaNone" in b.dataset){
+    const shown = (qaFans || []).filter(x => qaFilter === "all" || x.show === qaFilter || x.show === "both");
+    shown.forEach(x => "qaAll" in b.dataset ? qaPicked.add(x.id) : qaPicked.delete(x.id)); saveQaPicked(); return renderQa();
+  }
   if ("qaPrint" in b.dataset) return window.print();
   loadFanQuestions(); renderQa();
+});
+document.addEventListener("change", e => {
+  const c = e.target.closest("[data-qa-pick]"); if (!c) return;
+  c.checked ? qaPicked.add(c.dataset.qaPick) : qaPicked.delete(c.dataset.qaPick); saveQaPicked(); renderQa();
 });
 EXTRA_VIEWS.qa = () => { renderQa(); loadFanQuestions(); };
 EXTRA_VIEWS.pickup = () => { renderPickup(); if (!mpOrders && !mpLoading) loadPickup(); };
