@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pretty Killer Recap CD</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Bodoni+Moda:wght@700;900&family=IBM+Plex+Mono:wght@400;600&family=Karla:wght@400;600;800&display=swap">
+<style>
+/* One-item shop page: the Pretty Killer Recap CD, sold for 2 weeks after the tickets sell out.
+   The window is worked out from the taken seats (public read), same as the tickets site's pop-up. */
+:root{--ground:#09080a;--surface:#141216;--ink:#f2ecf0;--muted:#a89dab;--accent:#ff3fae;--pretty:#f8d2e1;--line:#2c272f;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--ground);color:var(--ink);font:16px/1.55 "Karla",system-ui,sans-serif;min-height:100vh}
+.wrap{max-width:1040px;margin:0 auto;padding:0 18px 64px}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 0;flex-wrap:wrap}
+.bar a{color:var(--ink);text-decoration:none;font:400 20px/1 "Anton",Impact,sans-serif;text-transform:uppercase;letter-spacing:.04em}
+.bar span{font:600 12px "IBM Plex Mono",monospace;color:var(--muted);text-transform:uppercase;letter-spacing:.12em}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px;align-items:center;padding:28px 0}
+@media (max-width:760px){.hero{grid-template-columns:minmax(0,1fr);gap:28px}}
+.disc{position:relative;aspect-ratio:1;max-width:460px;width:100%;margin:0 auto}
+.case{position:absolute;inset:0;background:linear-gradient(135deg,#1c1820,#0d0b0f);border:2px solid var(--accent);box-shadow:10px 10px 0 var(--accent);display:flex;flex-direction:column;justify-content:space-between;padding:26px}
+.case .t{font:400 clamp(40px,8vw,72px)/.9 "Anton",Impact,sans-serif;text-transform:uppercase;color:var(--accent)}
+.case .p{font:900 clamp(30px,6vw,52px)/1 "Bodoni Moda",Georgia,serif;color:var(--pretty)}
+.case .r{font:600 13px "IBM Plex Mono",monospace;letter-spacing:.3em;text-transform:uppercase;color:var(--ink)}
+.cd{position:absolute;right:-6%;bottom:-6%;width:46%;aspect-ratio:1;border-radius:50%;background:conic-gradient(from 30deg,#ff3fae,#f8d2e1,#9fe7ff,#ff3fae,#f8d2e1,#ff3fae);box-shadow:0 10px 30px rgba(0,0,0,.6)}
+.cd::after{content:"";position:absolute;inset:38%;border-radius:50%;background:var(--ground);border:6px solid #2a2530}
+.eyebrow{display:inline-block;font:600 13px "IBM Plex Mono",monospace;letter-spacing:.14em;text-transform:uppercase;background:var(--accent);color:#0a0a0a;padding:6px 10px}
+h1{margin:14px 0 6px;font:400 clamp(48px,9vw,96px)/.92 "Anton",Impact,sans-serif;text-transform:uppercase}
+.price{font:400 clamp(44px,7vw,72px)/1 "Anton",Impact,sans-serif;color:var(--accent);margin:8px 0 18px}
+.until{font:600 14px "IBM Plex Mono",monospace;color:var(--muted);margin:0 0 18px}
+.until b{color:var(--ink)}
+ul.has{list-style:none;margin:0 0 22px;padding:0;display:flex;flex-direction:column;gap:8px}
+ul.has li{display:flex;gap:12px;align-items:baseline;background:var(--surface);border:1px solid var(--line);padding:12px 14px;font-size:17px}
+ul.has li b{font:400 22px/1 "Anton",Impact,sans-serif;color:var(--accent);min-width:2.2em}
+form{display:flex;flex-direction:column;gap:10px;max-width:460px}
+label{font:600 12px "IBM Plex Mono",monospace;text-transform:uppercase;letter-spacing:.12em;color:var(--muted)}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+input,select{font:17px "Karla",sans-serif;color:var(--ink);background:var(--surface);border:1.5px solid var(--line);padding:12px 14px;min-width:0}
+input{flex:1 1 220px}
+input:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px}
+.buy{font:400 26px/1 "Anton",Impact,sans-serif;text-transform:uppercase;letter-spacing:.04em;background:var(--accent);color:#0a0a0a;border:0;padding:18px 22px;cursor:pointer;box-shadow:6px 6px 0 var(--pretty)}
+.buy:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
+.msg{min-height:1.4em;margin:2px 0 0;font:600 14px "IBM Plex Mono",monospace}
+.msg.err{color:#ff7a9c}
+.fine{font-size:14px;color:var(--muted);margin-top:18px;max-width:52ch}
+.ended{display:none}
+body.is-ended .ended{display:block;background:var(--surface);border:1.5px solid var(--line);padding:16px;margin:0 0 18px}
+body.is-ended form{display:none}
+footer{margin-top:40px;font:12px "IBM Plex Mono",monospace;color:var(--muted);display:flex;gap:16px;flex-wrap:wrap}
+footer a{color:inherit}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="bar"><a href="./">Pretty Killer Shop</a><span>Limited time</span></header>
+
+  <section class="hero">
+    <div class="disc" aria-hidden="true">
+      <div class="case"><span class="t">Killer</span><span class="r">Recap CD</span><span class="p">Pretty</span></div>
+      <div class="cd"></div>
+    </div>
+    <div>
+      <span class="eyebrow">2 weeks only</span>
+      <h1>Pretty Killer Recap CD</h1>
+      <div class="price">$20</div>
+      <p class="until" id="until">Checking how long it's on sale…</p>
+      <ul class="has">
+        <li><b>10</b>Pretty Killer songs</li>
+        <li><b>+1</b>PK (dance break remix)</li>
+        <li><b>+1</b>Lucky (tour version)</li>
+      </ul>
+      <p class="ended" id="endedText">The Recap CD sale has ended. Thanks to everyone who got one!</p>
+      <form id="buyForm" novalidate>
+        <label for="name">Your name</label>
+        <div class="row">
+          <input id="name" maxlength="60" autocomplete="name" placeholder="Name for the order">
+          <select id="qty" aria-label="How many">
+            <option value="1">1 CD</option><option value="2">2 CDs</option><option value="3">3 CDs</option><option value="4">4 CDs</option><option value="5">5 CDs</option>
+          </select>
+        </div>
+        <button class="buy" type="submit" id="buyBtn">Buy for $20</button>
+        <p class="msg" id="msg" role="status"></p>
+      </form>
+      <p class="fine">Pick it up at the merch stand with your name and order number, like PK-4821. Payment is through Stripe.</p>
+    </div>
+  </section>
+
+  <footer><a href="./">Back to the shop</a><a href="https://qwerty-ally.github.io/pretty-killer-tickets/">Tickets</a></footer>
+</div>
+
+<script>
+const CHECKOUT = "https://pretty-killer-checkout.vercel.app/api/checkout";
+const FS = "https://firestore.googleapis.com/v1/projects/finn-pretty-killer-tix/databases/(default)/documents:runQuery?key=AIzaSyDwUNNHtLV-SBcfA00O5lSNW9QlBHR8RKI";
+const SEATS = 15, DAYS = 14;
+// The sale runs 2 weeks from when the Pretty Killer seats sell out. They sold out before this
+// page existed, so the earliest start is the day it went up.
+const RECAP_FROM = Date.parse("2026-12-18T00:00:00-05:00");
+const $ = s => document.querySelector(s);
+const fmt = ms => new Date(ms).toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" });
+
+async function recapWindow(){
+  const r = await fetch(FS, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ structuredQuery: {
+    from: [{ collectionId: "seats" }], where: { fieldFilter: { field: { fieldPath: "show" }, op: "EQUAL", value: { stringValue: "prettykiller" } } } } }) });
+  const rows = (await r.json()).filter(x => x.document);
+  if (rows.length < SEATS) return { soldOut: false };
+  const soldAt = Math.max(...rows.map(x => Date.parse(((x.document.fields || {}).takenAt || {}).timestampValue || x.document.createTime) || 0));
+  const start = Math.max(soldAt, RECAP_FROM);
+  return { soldOut: true, start, end: start + DAYS * 864e5 };
+}
+
+let open = false;
+recapWindow().then(w => {
+  const now = Date.now();
+  open = w.soldOut && now >= w.start && now < w.end;
+  if (open) $("#until").innerHTML = `On sale until <b>${fmt(w.end - 1)}</b>.`;
+  else if (w.soldOut && now >= w.end){ document.body.classList.add("is-ended"); $("#until").textContent = `The sale ended ${fmt(w.end - 1)}.`; }
+  else { $("#until").textContent = "The Recap CD goes on sale for 2 weeks once the tickets sell out."; $("#buyBtn").disabled = true; }
+}).catch(() => { open = true; $("#until").textContent = "On sale for 2 weeks only."; });
+
+$("#qty").addEventListener("change", () => { $("#buyBtn").textContent = `Buy for $${20 * +$("#qty").value}`; });
+$("#buyForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const name = $("#name").value.replace(/\s+/g, " ").trim(), msg = $("#msg");
+  msg.className = "msg err";
+  if (!open){ msg.textContent = "The Recap CD isn't on sale right now."; return; }
+  if (!name){ msg.textContent = "Type your name so we know whose order it is."; $("#name").focus(); return; }
+  const b = $("#buyBtn"); b.disabled = true; msg.className = "msg"; msg.textContent = "Opening checkout…";
+  try {
+    const r = await fetch(CHECKOUT, { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name, items: [{ id: "recapcd", qty: +$("#qty").value }] }) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok || !d.url) throw new Error(d.error || "");
+    location.href = d.url;
+  } catch(err){
+    msg.className = "msg err";
+    msg.textContent = /isn't for sale online/.test(err.message) ? "Recap CD orders open very soon. Check back in a little while." : (err.message || "Checkout didn't open. Try again.");
+    b.disabled = false;
+  }
+});
+</script>
+</body>
+
+</html>
