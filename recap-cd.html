@@ -8,8 +8,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Bodoni+Moda:wght@700;900&family=IBM+Plex+Mono:wght@400;600&family=Karla:wght@400;600;800&display=swap">
 <style>
-/* One-item shop page: the Pretty Killer Recap CD, sold for 2 weeks after the tickets sell out.
-   The window is worked out from the taken seats (public read), same as the tickets site's pop-up. */
+/* One-item shop page: the Pretty Killer Recap CD, sold for 2 weeks after LIVE sells out.
+   The window is worked out from the taken LIVE seats (public read), same as the LIVE site's pop-up. */
 :root{--ground:#09080a;--surface:#141216;--ink:#f2ecf0;--muted:#a89dab;--accent:#ff3fae;--pretty:#f8d2e1;--line:#2c272f;color-scheme:dark}
 *{box-sizing:border-box}
 html,body{margin:0}
@@ -63,7 +63,7 @@ footer a{color:inherit}
       <div class="cd"></div>
     </div>
     <div>
-      <span class="eyebrow">2 weeks only</span>
+      <span class="eyebrow">2 weeks only · after LIVE sells out</span>
       <h1>Pretty Killer Recap CD</h1>
       <div class="price">$20</div>
       <p class="until" id="until">Checking how long it's on sale…</p>
@@ -95,19 +95,22 @@ footer a{color:inherit}
 const CHECKOUT = "https://pretty-killer-checkout.vercel.app/api/checkout";
 const FS = "https://firestore.googleapis.com/v1/projects/finn-pretty-killer-tix/databases/(default)/documents:runQuery?key=AIzaSyDwUNNHtLV-SBcfA00O5lSNW9QlBHR8RKI";
 const SEATS = 15, DAYS = 14;
-// The sale runs 2 weeks from when the Pretty Killer seats sell out. They sold out before this
-// page existed, so the earliest start is the day it went up.
-const RECAP_FROM = Date.parse("2026-12-18T00:00:00-05:00");
+// The sale runs 2 weeks from when the last LIVE seat is taken. LIVE's seats are saved under "mystery".
+const LIVE_SHOWS = ["mystery", "live"];
 const $ = s => document.querySelector(s);
 const fmt = ms => new Date(ms).toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" });
 
 async function recapWindow(){
   const r = await fetch(FS, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ structuredQuery: {
-    from: [{ collectionId: "seats" }], where: { fieldFilter: { field: { fieldPath: "show" }, op: "EQUAL", value: { stringValue: "prettykiller" } } } } }) });
-  const rows = (await r.json()).filter(x => x.document);
-  if (rows.length < SEATS) return { soldOut: false };
-  const soldAt = Math.max(...rows.map(x => Date.parse(((x.document.fields || {}).takenAt || {}).timestampValue || x.document.createTime) || 0));
-  const start = Math.max(soldAt, RECAP_FROM);
+    from: [{ collectionId: "seats" }], where: { fieldFilter: { field: { fieldPath: "show" }, op: "IN",
+      value: { arrayValue: { values: LIVE_SHOWS.map(v => ({ stringValue: v })) } } } } } }) });
+  if (!r.ok) throw new Error("seats");
+  const by = {};
+  (await r.json()).filter(x => x.document).forEach(x => { const f = x.document.fields || {}, sh = (f.show || {}).stringValue;
+    (by[sh] ||= []).push(Date.parse((f.takenAt || {}).timestampValue || x.document.createTime) || 0); });
+  const full = Object.values(by).find(t => t.length >= SEATS);
+  if (!full) return { soldOut: false };
+  const start = Math.max(...full);
   return { soldOut: true, start, end: start + DAYS * 864e5 };
 }
 
@@ -117,8 +120,8 @@ recapWindow().then(w => {
   open = w.soldOut && now >= w.start && now < w.end;
   if (open) $("#until").innerHTML = `On sale until <b>${fmt(w.end - 1)}</b>.`;
   else if (w.soldOut && now >= w.end){ document.body.classList.add("is-ended"); $("#until").textContent = `The sale ended ${fmt(w.end - 1)}.`; }
-  else { $("#until").textContent = "The Recap CD goes on sale for 2 weeks once the tickets sell out."; $("#buyBtn").disabled = true; }
-}).catch(() => { open = true; $("#until").textContent = "On sale for 2 weeks only."; });
+  else { $("#until").textContent = "The Recap CD goes on sale for 2 weeks once LIVE tickets sell out."; $("#buyBtn").disabled = true; }
+}).catch(() => { $("#until").textContent = "Couldn't check if the Recap CD is on sale. Reload to try again."; $("#buyBtn").disabled = true; });
 
 $("#qty").addEventListener("change", () => { $("#buyBtn").textContent = `Buy for $${20 * +$("#qty").value}`; });
 $("#buyForm").addEventListener("submit", async e => {
