@@ -77,6 +77,8 @@ footer{margin-top:40px;font:12px "IBM Plex Mono",monospace;color:var(--muted);di
 footer a{color:inherit}
 .era{margin:0 0 34px}
 .era > h2{margin:0 0 14px;padding-bottom:8px;border-bottom:2px solid var(--ec);font:400 40px/1 "Anton",Impact,sans-serif;text-transform:uppercase;color:var(--ec)}
+.preview{text-align:center;max-width:640px;margin:0 auto 26px;background:#3a2a14;border:2px solid var(--gold);color:#fff3d6;padding:14px 18px;font:600 14px "IBM Plex Mono",monospace}
+.preview b{color:var(--gold)}
 .price.soon{font-size:20px;color:var(--muted)}
 .notyet{text-align:center;max-width:560px;margin:10px auto 26px;background:var(--surface);border:1.5px dashed var(--line);padding:22px 20px}
 .notyet b{display:block;font:400 30px/1 "Anton",Impact,sans-serif;text-transform:uppercase;color:var(--accent);margin-bottom:6px}
@@ -94,6 +96,7 @@ body.is-closed .eras,body.is-closed .checkout,body.not-open .checkout{display:no
     <p class="until" id="until">Pretty Killer, LIVE and MONSTER CDs. Open <b>Saturday, December 18</b> until 2028 starts.</p>
   </section>
 
+  <div class="preview" id="preview" hidden><b>Admin preview.</b> This is what fans will see on Dec 18. Buying is turned off here.</div>
   <div class="notyet" id="notyet" hidden><b>Opens Saturday, December 18</b>The Holiday Shop 2027 opens the Saturday before Christmas. Look around now, and come back then to buy.</div>
   <div class="closed" id="closed" hidden><b>The Holiday Shop is closed</b>It closed when 2028 started. Thanks to everyone who got a CD!</div>
 
@@ -119,6 +122,8 @@ const CHECKOUT = "https://pretty-killer-checkout.vercel.app/api/checkout";
 const OPENS = Date.parse("2027-12-18T00:00:00-05:00");
 const CLOSES = Date.parse("2028-01-01T00:00:00-05:00");
 const MAX = 5;
+// ?preview (from the shop admin page): shows the shop as if it's open, but buying is turned off
+const PREVIEW = new URLSearchParams(location.search).has("preview");
 // PRICES in dollars. null = "Price coming soon" (can't be bought yet).
 // Set the same price in the checkout server's catalog (pretty-killer-checkout/lib/shop.js) with the same id.
 const PRICES = {
@@ -151,7 +156,7 @@ const $ = s => document.querySelector(s);
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" })[c]);
 const qty = Object.fromEntries(ITEMS.map(i => [i.id, 0]));
 const priced = id => typeof PRICES[id] === "number" && PRICES[id] > 0;
-const state = () => Date.now() < OPENS ? "soon" : Date.now() < CLOSES ? "open" : "closed";
+const state = () => PREVIEW ? "preview" : Date.now() < OPENS ? "soon" : Date.now() < CLOSES ? "open" : "closed";
 
 $("#eras").innerHTML = ERAS.map(e => `<section class="era" style="--ec:${e.ec}"><h2>${esc(e.name)}</h2><div class="grid">${e.items.map(i => `<article class="item" style="--c:${i.c};--bg:${i.bg};--disc:${i.disc}">
   <div class="art" aria-hidden="true"><div class="case"><span class="big">${i.mark}</span><span class="r">${esc(i.kind)}</span><span class="t">${esc(i.title)}</span><span class="a" style="color:${i.c}">Finn Shapiro</span></div><div class="cd"></div></div>
@@ -162,7 +167,7 @@ $("#eras").innerHTML = ERAS.map(e => `<section class="era" style="--ec:${e.ec}">
   </div></article>`).join("")}</div></section>`).join("");
 
 function render(){
-  const open = state() === "open";
+  const open = state() === "open" || state() === "preview";
   ITEMS.filter(i => priced(i.id)).forEach(i => {
     $("#q-" + i.id).textContent = qty[i.id];
     document.querySelector(`[data-q="${i.id}"][data-d="-1"]`).disabled = !open || qty[i.id] <= 0;
@@ -171,8 +176,8 @@ function render(){
   const n = Object.values(qty).reduce((a, b) => a + b, 0);
   const total = ITEMS.reduce((t, i) => t + qty[i.id] * (PRICES[i.id] || 0), 0);
   $("#sum").textContent = n ? ITEMS.filter(i => qty[i.id]).map(i => `${qty[i.id]} × ${i.name}`).join(", ") : "Pick at least 1 CD above.";
-  $("#buyBtn").disabled = !n || !open;
-  $("#buyBtn").textContent = n ? `Buy ${n} CD${n === 1 ? "" : "s"} for $${total}` : "Buy";
+  $("#buyBtn").disabled = !n || !open || PREVIEW;
+  $("#buyBtn").textContent = PREVIEW ? (n ? `Preview: ${n} CD${n === 1 ? "" : "s"} for $${total}` : "Buying is off in preview") : n ? `Buy ${n} CD${n === 1 ? "" : "s"} for $${total}` : "Buy";
 }
 function check(){
   const s = state();
@@ -180,11 +185,12 @@ function check(){
   document.body.classList.toggle("is-closed", s === "closed");
   $("#notyet").hidden = s !== "soon";
   $("#closed").hidden = s !== "closed";
+  $("#preview").hidden = s !== "preview";
   if (s === "closed") $("#until").textContent = "The Holiday Shop 2027 closed on December 31, 2027.";
   render();
 }
 document.addEventListener("click", e => {
-  const b = e.target.closest("[data-q]"); if (!b || state() !== "open") return;
+  const b = e.target.closest("[data-q]"); if (!b || !["open", "preview"].includes(state())) return;
   const id = b.dataset.q; qty[id] = Math.max(0, Math.min(MAX, qty[id] + +b.dataset.d)); render();
 });
 check(); setInterval(check, 30000);
