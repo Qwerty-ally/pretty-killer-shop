@@ -58,6 +58,12 @@ details ol{margin:8px 0 0;padding-left:22px;color:#c9d8e8}
 label{display:block;font:600 12px "IBM Plex Mono",monospace;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);margin-bottom:6px}
 input{width:100%;font:17px "Karla",sans-serif;color:var(--ink);background:var(--ground);border:1.5px solid var(--line);padding:12px 14px}
 input:focus{outline:2px solid var(--accent);outline-offset:1px}
+.code{display:flex;gap:8px;margin-top:12px}
+.code input{flex:1;text-transform:lowercase}
+.code button{font:600 13px "IBM Plex Mono",monospace;text-transform:uppercase;letter-spacing:.1em;background:none;border:1.5px solid var(--accent);color:var(--accent);padding:0 16px;cursor:pointer}
+.codemsg{min-height:1.3em;margin:6px 0 0;font:600 13px "IBM Plex Mono",monospace;color:var(--accent)}
+.codemsg.err{color:#ff9cc4}
+.price s{color:var(--muted);font-size:.6em;margin-right:8px}
 .buy{display:block;width:100%;margin-top:14px;font:400 26px/1 "Anton",Impact,sans-serif;text-transform:uppercase;letter-spacing:.04em;background:var(--accent);color:#07101c;border:0;padding:18px 22px;cursor:pointer;box-shadow:6px 6px 0 var(--snow)}
 .buy:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
 .msg{min-height:1.4em;margin:10px 0 0;font:600 14px "IBM Plex Mono",monospace}
@@ -90,6 +96,9 @@ footer a{color:inherit}
     <p class="sum" id="sum">Pick at least 1 CD above.</p>
     <label for="name">Your name</label>
     <input id="name" maxlength="60" autocomplete="name" placeholder="Name for the order">
+    <label for="code" style="margin-top:14px">Discount code</label>
+    <div class="code"><input id="code" maxlength="20" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Got a code?"><button type="button" id="applyCode">Apply</button></div>
+    <p class="codemsg" id="codeMsg" role="status"></p>
     <button class="buy" type="submit" id="buyBtn" disabled>Buy</button>
     <p class="msg" id="msg" role="status"></p>
     <p class="fine">Pick up your CDs at the merch stand with your name and order number, like PK-4821. Payment is through Stripe.</p>
@@ -103,6 +112,9 @@ const CHECKOUT = "https://pretty-killer-checkout.vercel.app/api/checkout";
 // Closes at midnight Eastern when 2027 starts. Same time as the pop-up on the tickets site.
 const CLOSES = Date.parse("2027-01-01T00:00:00-05:00");
 const PRICE = 20, MAX = 5;
+// discount codes (the checkout server checks them too, so the price can't be faked)
+const CODES = { finn16: 16 };
+let code = "", price = PRICE;
 const VINTAGE = ["Countdown", "Party", "Funny", "Revenge", "Catch Me", "In Repair", "Winner", "Pretty Little Eyes", "W4tch U Di3", "Mirror", "Exotic", "Kissmarks (Blame Me)"];
 // ids must match the checkout server's catalog (pretty-killer-checkout/lib/shop.js)
 const ITEMS = [
@@ -131,7 +143,7 @@ $("#grid").innerHTML = ITEMS.map(i => `<article class="item" style="--c:${i.c};-
   <div class="art" aria-hidden="true"><div class="case"><span class="big">${i.mark}</span><span class="r">${esc(i.kind)}</span><span class="t">${esc(i.title)}</span><span class="a" style="color:${i.c}">Finn Shapiro</span></div><div class="cd"></div></div>
   <div class="body">
     <h2>${esc(i.name)}</h2>
-    <div class="price">$${PRICE}</div>
+    <div class="price" data-price></div>
     <ul class="songs">${i.vintage ? `<li>All ${VINTAGE.length} Vintage songs</li>` : ""}${i.plus.map(p => `<li class="${i.vintage ? "plus" : ""}">${esc(p)}</li>`).join("")}</ul>
     ${i.vintage ? `<details><summary>See all ${VINTAGE.length + i.plus.length} songs</summary><ol>${VINTAGE.concat(i.plus).map(s => `<li>${esc(s)}</li>`).join("")}</ol></details>` : ""}
     <div class="qty"><button type="button" data-q="${i.id}" data-d="-1" aria-label="One less ${esc(i.name)}">&minus;</button><output id="q-${i.id}">0</output><button type="button" data-q="${i.id}" data-d="1" aria-label="One more ${esc(i.name)}">+</button><span>in your order</span></div>
@@ -146,7 +158,8 @@ function render(){
   const n = Object.values(qty).reduce((a, b) => a + b, 0);
   $("#sum").textContent = n ? ITEMS.filter(i => qty[i.id]).map(i => `${qty[i.id]} × ${i.name}`).join(", ") : "Pick at least 1 CD above.";
   $("#buyBtn").disabled = !n;
-  $("#buyBtn").textContent = n ? `Buy ${n} CD${n === 1 ? "" : "s"} for $${n * PRICE}` : "Buy";
+  $("#buyBtn").textContent = n ? `Buy ${n} CD${n === 1 ? "" : "s"} for $${n * price}` : "Buy";
+  document.querySelectorAll("[data-price]").forEach(el => el.innerHTML = price < PRICE ? `<s>$${PRICE}</s>$${price}` : `$${PRICE}`);
 }
 function check(){
   if (isOpen()) return;
@@ -158,6 +171,15 @@ document.addEventListener("click", e => {
   const b = e.target.closest("[data-q]"); if (!b) return;
   const id = b.dataset.q; qty[id] = Math.max(0, Math.min(MAX, qty[id] + +b.dataset.d)); render();
 });
+function applyCode(){
+  const c = $("#code").value.trim().toLowerCase(), m = $("#codeMsg");
+  if (!c){ code = ""; price = PRICE; m.textContent = ""; render(); return; }
+  if (CODES[c]){ code = c; price = CODES[c]; m.className = "codemsg"; m.textContent = `Code ${c} applied: every CD is $${price}.`; }
+  else { code = ""; price = PRICE; m.className = "codemsg err"; m.textContent = "That code doesn't work."; }
+  render();
+}
+$("#applyCode").addEventListener("click", applyCode);
+$("#code").addEventListener("keydown", e => { if (e.key === "Enter"){ e.preventDefault(); applyCode(); } });
 render(); check(); setInterval(check, 30000);
 
 $("#buyForm").addEventListener("submit", async e => {
@@ -170,7 +192,7 @@ $("#buyForm").addEventListener("submit", async e => {
   if (!name){ msg.textContent = "Type your name so we know whose order it is."; $("#name").focus(); return; }
   const b = $("#buyBtn"); b.disabled = true; msg.className = "msg"; msg.textContent = "Opening checkout…";
   try {
-    const r = await fetch(CHECKOUT, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, items }) });
+    const r = await fetch(CHECKOUT, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, items, ...(code ? { code } : {}) }) });
     const d = await r.json().catch(() => ({}));
     if (!r.ok || !d.url) throw new Error(d.error || "");
     location.href = d.url;
