@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Holiday Shop 2027 · Finn Shapiro</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Bodoni+Moda:wght@700;900&family=IBM+Plex+Mono:wght@400;600&family=Karla:wght@400;600;800&display=swap">
+<style>
+/* Holiday Shop 2027: opens Saturday, December 18, 2027 (the Saturday before Christmas) and closes at midnight
+   Eastern when 2028 starts. Prices are set in PRICES below (and in the checkout server's catalog). */
+:root{--ground:#07101c;--surface:#0f1b2c;--ink:#eef6ff;--muted:#9fb3c8;--accent:#9fe7ff;--snow:#fff;--gold:#e8c77a;--line:#1f3149;color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:radial-gradient(ellipse 70% 50% at 50% 0%,rgba(159,231,255,.16),transparent 70%),var(--ground);color:var(--ink);font:16px/1.55 "Karla",system-ui,sans-serif;min-height:100vh;overflow-x:hidden}
+.snow{position:fixed;inset:0;pointer-events:none;z-index:0;background-image:radial-gradient(2px 2px at 20px 30px,#fff,transparent),radial-gradient(2px 2px at 140px 90px,#fff,transparent),radial-gradient(1.5px 1.5px at 260px 160px,#fff,transparent),radial-gradient(2.5px 2.5px at 80px 210px,#fff,transparent),radial-gradient(1.5px 1.5px at 210px 260px,#fff,transparent);background-size:300px 300px;opacity:.5;animation:fall 14s linear infinite}
+@keyframes fall{to{background-position:0 300px,40px 300px,-30px 300px,20px 300px,-10px 300px}}
+@media (prefers-reduced-motion:reduce){.snow{animation:none}}
+.wrap{position:relative;z-index:1;max-width:1100px;margin:0 auto;padding:0 18px 64px}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 0;flex-wrap:wrap}
+.bar a{color:var(--ink);text-decoration:none;font:400 20px/1 "Anton",Impact,sans-serif;text-transform:uppercase;letter-spacing:.04em}
+.bar span{font:600 12px "IBM Plex Mono",monospace;color:var(--muted);text-transform:uppercase;letter-spacing:.12em}
+.head{text-align:center;padding:26px 0 30px}
+.eyebrow{display:inline-block;font:600 13px "IBM Plex Mono",monospace;letter-spacing:.14em;text-transform:uppercase;background:var(--accent);color:#07101c;padding:6px 10px}
+h1{margin:14px 0 6px;font:400 clamp(54px,11vw,120px)/.9 "Anton",Impact,sans-serif;text-transform:uppercase}
+h1 span{color:var(--accent)}
+.until{font:600 14px "IBM Plex Mono",monospace;color:var(--muted);margin:10px 0 0}
+.until b{color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:22px}
+.item{background:var(--surface);border:1.5px solid var(--line);display:flex;flex-direction:column}
+.art{position:relative;aspect-ratio:1;margin:18px 18px 0;overflow:visible}
+.case{position:absolute;inset:0 12% 12% 0;border:2px solid var(--c);box-shadow:8px 8px 0 var(--c);display:flex;flex-direction:column;justify-content:space-between;padding:18px;overflow:hidden;background:var(--bg)}
+.case .r{font:600 11px "IBM Plex Mono",monospace;letter-spacing:.26em;text-transform:uppercase;color:var(--c)}
+.case .t{font:900 clamp(26px,3.4vw,36px)/.98 "Bodoni Moda",Georgia,serif;color:#fff}
+.case .a{font:400 18px/1 "Anton",Impact,sans-serif;text-transform:uppercase;letter-spacing:.06em}
+.case .big{position:absolute;right:10px;top:4px;font-size:90px;line-height:1;color:rgba(255,255,255,.12)}
+.cd{position:absolute;right:0;bottom:0;width:44%;aspect-ratio:1;border-radius:50%;background:var(--disc);box-shadow:0 10px 26px rgba(0,0,0,.6)}
+.cd::after{content:"";position:absolute;inset:38%;border-radius:50%;background:var(--ground);border:5px solid #1c2c40}
+.body{padding:20px 18px 18px;display:flex;flex-direction:column;gap:10px;flex:1}
+.body h2{margin:0;font:400 28px/1 "Anton",Impact,sans-serif;text-transform:uppercase}
+.price{font:400 34px/1 "Anton",Impact,sans-serif;color:var(--accent)}
+.songs{margin:0;padding:0;list-style:none;font-size:15px;color:#c9d8e8;flex:1}
+.songs li{padding:3px 0;border-bottom:1px dashed var(--line)}
+.songs li.plus{color:var(--ink);font-weight:800}
+.songs li.plus::before{content:"+ ";color:var(--accent)}
+details{font-size:14px;color:var(--muted)}
+details summary{cursor:pointer;font:600 12px "IBM Plex Mono",monospace;text-transform:uppercase;letter-spacing:.1em;color:var(--accent)}
+details ol{margin:8px 0 0;padding-left:22px;color:#c9d8e8}
+.qty{display:flex;align-items:center;gap:10px;margin-top:6px}
+.qty button{width:44px;height:44px;font:400 26px/1 "Anton",Impact,sans-serif;background:none;border:1.5px solid var(--accent);color:var(--accent);cursor:pointer}
+.qty button:disabled{opacity:.35;cursor:default}
+.qty output{min-width:2ch;text-align:center;font:400 26px/1 "Anton",Impact,sans-serif}
+.qty span{font:600 12px "IBM Plex Mono",monospace;color:var(--muted);text-transform:uppercase;letter-spacing:.1em}
+.checkout{margin:30px auto 0;max-width:560px;background:var(--surface);border:2px solid var(--accent);box-shadow:8px 8px 0 var(--accent);padding:22px}
+.checkout h2{margin:0 0 4px;font:400 30px/1 "Anton",Impact,sans-serif;text-transform:uppercase}
+.sum{margin:0 0 14px;color:var(--muted)}
+label{display:block;font:600 12px "IBM Plex Mono",monospace;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);margin-bottom:6px}
+input{width:100%;font:17px "Karla",sans-serif;color:var(--ink);background:var(--ground);border:1.5px solid var(--line);padding:12px 14px}
+input:focus{outline:2px solid var(--accent);outline-offset:1px}
+.code{display:flex;gap:8px;margin-top:12px}
+.code input{flex:1;text-transform:lowercase}
+.code button{font:600 13px "IBM Plex Mono",monospace;text-transform:uppercase;letter-spacing:.1em;background:none;border:1.5px solid var(--accent);color:var(--accent);padding:0 16px;cursor:pointer}
+.codemsg{min-height:1.3em;margin:6px 0 0;font:600 13px "IBM Plex Mono",monospace;color:var(--accent)}
+.codemsg.err{color:#ff9cc4}
+.price s{color:var(--muted);font-size:.6em;margin-right:8px}
+.buy{display:block;width:100%;margin-top:14px;font:400 26px/1 "Anton",Impact,sans-serif;text-transform:uppercase;letter-spacing:.04em;background:var(--accent);color:#07101c;border:0;padding:18px 22px;cursor:pointer;box-shadow:6px 6px 0 var(--snow)}
+.buy:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
+.msg{min-height:1.4em;margin:10px 0 0;font:600 14px "IBM Plex Mono",monospace}
+.msg.err{color:#ff9cc4}
+.fine{font-size:14px;color:var(--muted);margin:14px 0 0}
+.closed{text-align:center;max-width:560px;margin:10px auto 0;background:var(--surface);border:1.5px dashed var(--line);padding:30px 20px}
+.closed b{display:block;font:400 34px/1 "Anton",Impact,sans-serif;text-transform:uppercase;color:var(--accent);margin-bottom:8px}
+body.is-closed .grid,body.is-closed .checkout{display:none}
+footer{margin-top:40px;font:12px "IBM Plex Mono",monospace;color:var(--muted);display:flex;gap:16px;flex-wrap:wrap}
+footer a{color:inherit}
+.era{margin:0 0 34px}
+.era > h2{margin:0 0 14px;padding-bottom:8px;border-bottom:2px solid var(--ec);font:400 40px/1 "Anton",Impact,sans-serif;text-transform:uppercase;color:var(--ec)}
+.price.soon{font-size:20px;color:var(--muted)}
+.notyet{text-align:center;max-width:560px;margin:10px auto 26px;background:var(--surface);border:1.5px dashed var(--line);padding:22px 20px}
+.notyet b{display:block;font:400 30px/1 "Anton",Impact,sans-serif;text-transform:uppercase;color:var(--accent);margin-bottom:6px}
+body.is-closed .eras,body.is-closed .checkout,body.not-open .checkout{display:none}
+</style>
+</head>
+<body>
+<div class="snow" aria-hidden="true"></div>
+<div class="wrap">
+  <header class="bar"><a href="./">Pretty Killer Shop</a><span>Dec 18 – Dec 31, 2027</span></header>
+
+  <section class="head">
+    <span class="eyebrow">Only until Dec 31</span>
+    <h1>Holiday <span>Shop</span> 2027</h1>
+    <p class="until" id="until">Pretty Killer, LIVE and MONSTER CDs. Open <b>Saturday, December 18</b> until 2028 starts.</p>
+  </section>
+
+  <div class="notyet" id="notyet" hidden><b>Opens Saturday, December 18</b>The Holiday Shop 2027 opens the Saturday before Christmas. Look around now, and come back then to buy.</div>
+  <div class="closed" id="closed" hidden><b>The Holiday Shop is closed</b>It closed when 2028 started. Thanks to everyone who got a CD!</div>
+
+  <div class="eras" id="eras"></div>
+
+  <form class="checkout" id="buyForm" novalidate>
+    <h2>Checkout</h2>
+    <p class="sum" id="sum">Pick at least 1 CD above.</p>
+    <label for="name">Your name</label>
+    <input id="name" maxlength="60" autocomplete="name" placeholder="Name for the order">
+    <button class="buy" type="submit" id="buyBtn" disabled>Buy</button>
+    <p class="msg" id="msg" role="status"></p>
+    <p class="fine">Pick up your CDs at the merch stand with your name and order number, like PK-4821. Payment is through Stripe.</p>
+  </form>
+
+  <footer><a href="./">Back to the shop</a><a href="https://qwerty-ally.github.io/live-tickets/">LIVE tickets</a></footer>
+</div>
+
+<script>
+const CHECKOUT = "https://pretty-killer-checkout.vercel.app/api/checkout";
+// Opens the Saturday before Christmas 2027; closes at midnight Eastern when 2028 starts.
+// Same times as the pop-up on the LIVE site.
+const OPENS = Date.parse("2027-12-18T00:00:00-05:00");
+const CLOSES = Date.parse("2028-01-01T00:00:00-05:00");
+const MAX = 5;
+// PRICES in dollars. null = "Price coming soon" (can't be bought yet).
+// Set the same price in the checkout server's catalog (pretty-killer-checkout/lib/shop.js) with the same id.
+const PRICES = {
+  hs27_pk_pretty: null, hs27_pk_killer: null, hs27_pk_pretty_bonus: null, hs27_pk_killer_bonus: null, hs27_pk_recap: null,
+  hs27_live: null, hs27_live_deluxe: null,
+  hs27_monster: null
+};
+const PINK = { c:"#ff9cc4", bg:"linear-gradient(160deg,#3a1630,#12060f 70%)", disc:"conic-gradient(from 30deg,#ff9cc4,#fff,#f8d2e1,#ff9cc4,#fff,#ff9cc4)" };
+const NEON = { c:"#ff3fae", bg:"linear-gradient(160deg,#1c1820,#0b0a0c 70%)", disc:"conic-gradient(from 30deg,#ff3fae,#0b0a0c,#ff3fae,#f8d2e1,#ff3fae)" };
+const RED  = { c:"#ff2b4a", bg:"linear-gradient(160deg,#3d060d,#0f0204 70%)", disc:"conic-gradient(from 30deg,#ff2b4a,#ffd6dc,#6a0b16,#ff2b4a,#ffd6dc,#ff2b4a)" };
+const GREEN= { c:"#9cff7a", bg:"linear-gradient(160deg,#10301a,#050f08 70%)", disc:"conic-gradient(from 30deg,#9cff7a,#eaffdf,#3a8f2a,#9cff7a,#eaffdf,#9cff7a)" };
+const ERAS = [
+  { name:"Pretty Killer", ec:"#ff3fae", items:[
+    { id:"hs27_pk_pretty", name:"Pretty Standard CD", kind:"Standard CD", title:"Pretty", mark:"&#9825;", ...PINK },
+    { id:"hs27_pk_killer", name:"Killer Standard CD", kind:"Standard CD", title:"Killer", mark:"&#9760;", ...NEON },
+    { id:"hs27_pk_pretty_bonus", name:"Pretty Standard Bonus Track CD", kind:"Bonus Track CD", title:"Pretty", mark:"&#9733;", ...PINK },
+    { id:"hs27_pk_killer_bonus", name:"Killer Standard Bonus Track CD", kind:"Bonus Track CD", title:"Killer", mark:"&#9733;", ...NEON },
+    { id:"hs27_pk_recap", name:"Pretty Killer Recap CD", kind:"Recap CD", title:"Pretty Killer", mark:"&#9834;", ...NEON }
+  ]},
+  { name:"LIVE", ec:"#ff2b4a", items:[
+    { id:"hs27_live", name:"LIVE CD", kind:"CD", title:"LIVE", mark:"&#9679;", ...RED },
+    { id:"hs27_live_deluxe", name:"LIVE Deluxe Edition CD", kind:"Deluxe Edition", title:"LIVE", mark:"&#9733;", ...RED }
+  ]},
+  { name:"MONSTER", ec:"#9cff7a", items:[
+    { id:"hs27_monster", name:"MONSTER Standard CD", kind:"Standard CD", title:"MONSTER", mark:"&#9889;", ...GREEN }
+  ]}
+];
+const ITEMS = ERAS.flatMap(e => e.items);
+const $ = s => document.querySelector(s);
+const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" })[c]);
+const qty = Object.fromEntries(ITEMS.map(i => [i.id, 0]));
+const priced = id => typeof PRICES[id] === "number" && PRICES[id] > 0;
+const state = () => Date.now() < OPENS ? "soon" : Date.now() < CLOSES ? "open" : "closed";
+
+$("#eras").innerHTML = ERAS.map(e => `<section class="era" style="--ec:${e.ec}"><h2>${esc(e.name)}</h2><div class="grid">${e.items.map(i => `<article class="item" style="--c:${i.c};--bg:${i.bg};--disc:${i.disc}">
+  <div class="art" aria-hidden="true"><div class="case"><span class="big">${i.mark}</span><span class="r">${esc(i.kind)}</span><span class="t">${esc(i.title)}</span><span class="a" style="color:${i.c}">Finn Shapiro</span></div><div class="cd"></div></div>
+  <div class="body">
+    <h2>${esc(i.name)}</h2>
+    <div class="price ${priced(i.id) ? "" : "soon"}">${priced(i.id) ? "$" + PRICES[i.id] : "Price coming soon"}</div>
+    <div class="qty" ${priced(i.id) ? "" : "hidden"}><button type="button" data-q="${i.id}" data-d="-1" aria-label="One less ${esc(i.name)}">&minus;</button><output id="q-${i.id}">0</output><button type="button" data-q="${i.id}" data-d="1" aria-label="One more ${esc(i.name)}">+</button><span>in your order</span></div>
+  </div></article>`).join("")}</div></section>`).join("");
+
+function render(){
+  const open = state() === "open";
+  ITEMS.filter(i => priced(i.id)).forEach(i => {
+    $("#q-" + i.id).textContent = qty[i.id];
+    document.querySelector(`[data-q="${i.id}"][data-d="-1"]`).disabled = !open || qty[i.id] <= 0;
+    document.querySelector(`[data-q="${i.id}"][data-d="1"]`).disabled = !open || qty[i.id] >= MAX;
+  });
+  const n = Object.values(qty).reduce((a, b) => a + b, 0);
+  const total = ITEMS.reduce((t, i) => t + qty[i.id] * (PRICES[i.id] || 0), 0);
+  $("#sum").textContent = n ? ITEMS.filter(i => qty[i.id]).map(i => `${qty[i.id]} × ${i.name}`).join(", ") : "Pick at least 1 CD above.";
+  $("#buyBtn").disabled = !n || !open;
+  $("#buyBtn").textContent = n ? `Buy ${n} CD${n === 1 ? "" : "s"} for $${total}` : "Buy";
+}
+function check(){
+  const s = state();
+  document.body.classList.toggle("not-open", s === "soon");
+  document.body.classList.toggle("is-closed", s === "closed");
+  $("#notyet").hidden = s !== "soon";
+  $("#closed").hidden = s !== "closed";
+  if (s === "closed") $("#until").textContent = "The Holiday Shop 2027 closed on December 31, 2027.";
+  render();
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-q]"); if (!b || state() !== "open") return;
+  const id = b.dataset.q; qty[id] = Math.max(0, Math.min(MAX, qty[id] + +b.dataset.d)); render();
+});
+check(); setInterval(check, 30000);
+
+$("#buyForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const name = $("#name").value.replace(/\s+/g, " ").trim(), msg = $("#msg");
+  msg.className = "msg err";
+  if (state() !== "open"){ check(); return; }
+  const items = ITEMS.filter(i => qty[i.id] && priced(i.id)).map(i => ({ id: i.id, qty: qty[i.id] }));
+  if (!items.length){ msg.textContent = "Pick at least 1 CD."; return; }
+  if (!name){ msg.textContent = "Type your name so we know whose order it is."; $("#name").focus(); return; }
+  const b = $("#buyBtn"); b.disabled = true; msg.className = "msg"; msg.textContent = "Opening checkout…";
+  try {
+    const r = await fetch(CHECKOUT, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, items }) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok || !d.url) throw new Error(d.error || "");
+    location.href = d.url;
+  } catch(err){
+    msg.className = "msg err";
+    msg.textContent = /isn't for sale online/.test(err.message) ? "Holiday Shop orders open very soon. Check back in a little while." : (err.message || "Checkout didn't open. Try again.");
+    b.disabled = false;
+  }
+});
+</script>
+</body>
+</html>
