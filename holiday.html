@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Bodoni+Moda:wght@700;900&family=IBM+Plex+Mono:wght@400;600&family=Karla:wght@400;600;800&display=swap">
 <style>
-/* The Holiday Shop: 5 CDs, $20 each, open until midnight Eastern on January 1, 2027. Then it closes for good. */
+/* The Holiday Shop: 6 CDs, $20 each, open until midnight Eastern on January 1, 2027. Then it closes for good. */
 :root{--ground:#07101c;--surface:#0f1b2c;--ink:#eef6ff;--muted:#9fb3c8;--accent:#9fe7ff;--snow:#fff;--gold:#e8c77a;--line:#1f3149;color-scheme:dark}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -74,6 +74,7 @@ input:focus{outline:2px solid var(--accent);outline-offset:1px}
 body.is-closed .grid,body.is-closed .checkout{display:none}
 footer{margin-top:40px;font:12px "IBM Plex Mono",monospace;color:var(--muted);display:flex;gap:16px;flex-wrap:wrap}
 footer a{color:inherit}
+.by{margin:-4px 0 6px;font:600 13px "IBM Plex Mono",monospace;color:var(--c)}
 </style>
 </head>
 <body>
@@ -84,7 +85,7 @@ footer a{color:inherit}
   <section class="head">
     <span class="eyebrow">Only until Dec 31</span>
     <h1>Holiday <span>Shop</span></h1>
-    <p class="until" id="until">5 CDs, $20 each. Open until <b>Thursday, December 31</b>. It closes for good when 2027 starts.</p>
+    <p class="until" id="until">6 CDs, $20 each. Open until <b>Thursday, December 31</b>. It closes for good when 2027 starts.</p>
   </section>
 
   <div class="closed" id="closed" hidden><b>The Holiday Shop is closed</b>It closed when 2027 started. Thanks to everyone who got a CD!</div>
@@ -121,6 +122,9 @@ const ITEMS = [
   { id:"wintercd", name:"Winter Wonderland Single CD", kind:"Single CD", title:"Winter Wonderland", mark:"&#10052;",
     c:"#9fe7ff", bg:"linear-gradient(160deg,#16314d,#0a1626 70%)", disc:"conic-gradient(from 30deg,#9fe7ff,#fff,#c9d8ff,#9fe7ff,#fff,#9fe7ff)",
     plus:["Winter Wonderland"], vintage:false },
+  { id:"finnleilacd", name:"Finn and Leila CD", kind:"CD", title:"Finn and Leila", mark:"&#10084;", artist:"Finn Shapiro & Story Thomas", cover:"Finn & Story",
+    c:"#ff6b6b", bg:"linear-gradient(160deg,#3d0f12,#0b1a10 70%)", disc:"conic-gradient(from 30deg,#ff6b6b,#fff,#7dd87d,#ff6b6b,#fff,#ff6b6b)",
+    plus:["Managers", "Attack", "Managers Christmas", "Gingerbread"], vintage:false },
   { id:"vintagecd", name:"Vintage CD", kind:"CD", title:"Vintage", mark:"&#9834;",
     c:"#f2ecf0", bg:"linear-gradient(160deg,#2a2630,#0d0b10 70%)", disc:"conic-gradient(from 30deg,#f2ecf0,#fff,#c9b8ff,#f2ecf0,#fff,#f2ecf0)",
     plus:[], vintage:true },
@@ -140,9 +144,10 @@ const qty = Object.fromEntries(ITEMS.map(i => [i.id, 0]));
 const isOpen = () => Date.now() < CLOSES;
 
 $("#grid").innerHTML = ITEMS.map(i => `<article class="item" style="--c:${i.c};--bg:${i.bg};--disc:${i.disc}">
-  <div class="art" aria-hidden="true"><div class="case"><span class="big">${i.mark}</span><span class="r">${esc(i.kind)}</span><span class="t">${esc(i.title)}</span><span class="a" style="color:${i.c}">Finn Shapiro</span></div><div class="cd"></div></div>
+  <div class="art" aria-hidden="true"><div class="case"><span class="big">${i.mark}</span><span class="r">${esc(i.kind)}</span><span class="t">${esc(i.title)}</span><span class="a" style="color:${i.c}">${esc(i.cover || "Finn Shapiro")}</span></div><div class="cd"></div></div>
   <div class="body">
     <h2>${esc(i.name)}</h2>
+    ${i.artist ? `<p class="by">${esc(i.artist)}</p>` : ""}
     <div class="price" data-price></div>
     <ul class="songs">${i.vintage ? `<li>All ${VINTAGE.length} Vintage songs</li>` : ""}${i.plus.map(p => `<li class="${i.vintage ? "plus" : ""}">${esc(p)}</li>`).join("")}</ul>
     ${i.vintage ? `<details><summary>See all ${VINTAGE.length + i.plus.length} songs</summary><ol>${VINTAGE.concat(i.plus).map(s => `<li>${esc(s)}</li>`).join("")}</ol></details>` : ""}
