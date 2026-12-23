@@ -244,6 +244,38 @@ h2{margin:40px 0 6px;font:900 34px/1.1 var(--display)}
 .vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none}
 #lightbox{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.86);display:grid;place-items:center;padding:16px;cursor:zoom-out;border:0;width:100%;height:100%}
 #lightbox img{max-width:100%;max-height:88vh;border-radius:var(--radius)}
+/* timeline */
+.tl-now{background:var(--surface);border-left:6px solid var(--accent);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px 18px;margin:0 0 16px}
+.tl-now .lbl{font:700 12px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.tl-now h2{margin:4px 0 2px;font:900 30px/1.1 var(--display);color:var(--accent)}
+.tl-now p{margin:2px 0 0;color:var(--muted);font-size:15px}
+.tl-now .also{margin-top:8px;font-weight:600;color:var(--ink)}
+.tl-bar{height:12px;background:var(--line);border-radius:99px;overflow:hidden;margin:10px 0 4px}
+.tl-bar i{display:block;height:100%;background:var(--accent)}
+.tl{list-style:none;margin:0 0 22px;padding:0;display:flex;flex-direction:column;gap:8px}
+.tl li{display:grid;grid-template-columns:28px 1fr auto;gap:10px;align-items:center;background:var(--surface);padding:12px 14px;border-radius:var(--radius);box-shadow:var(--shadow)}
+.tl .dot{width:22px;height:22px;border-radius:50%;border:3px solid var(--line);display:grid;place-items:center;font-size:12px}
+.tl b{display:block;font-size:17px}
+.tl small{display:block;font:600 13px/1.4 var(--mono);color:var(--muted)}
+.tl .left{font:700 13px var(--mono);color:var(--muted);white-space:nowrap;text-align:right}
+.tl .done{opacity:.5}
+.tl .done b{text-decoration:line-through}
+.tl .done .dot{background:var(--line)}
+.tl .now{outline:3px solid var(--accent);outline-offset:2px}
+.tl .now .dot{border-color:var(--accent);background:var(--accent)}
+.tl .now .left{color:var(--accent)}
+.tl .show{border-left:5px solid var(--accent)}
+.tl .side{margin-left:18px;border-left:3px dashed var(--accent)}
+.eg h2{margin:6px 0 4px;font:900 24px/1.1 var(--display)}
+.eg-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.eg-card{background:var(--surface);padding:14px 16px;border-radius:var(--radius);box-shadow:var(--shadow);display:flex;flex-direction:column;gap:6px}
+.eg-card .ico{font-size:30px;line-height:1}
+.eg-card b{font-size:17px}
+.eg-card small{color:var(--muted);font-size:14px;line-height:1.4}
+.eg-card label{display:flex;gap:8px;align-items:center;font-size:14px;cursor:pointer}
+.eg-card input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
+.eg-card input[type=number]{width:90px;min-height:36px;padding:4px 8px;font:15px var(--body);border:1.5px solid var(--line);border-radius:var(--radius);background:var(--surface);color:var(--ink)}
+.eg-card.ready{outline:2px solid var(--accent)}
 /* run sheet + merch pickup */
 .rs-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
 .rs-row{display:grid;grid-template-columns:auto 112px 1fr;gap:10px;align-items:start;background:var(--surface);padding:12px 14px;border-radius:var(--radius);box-shadow:var(--shadow)}
@@ -337,6 +369,7 @@ h2{margin:40px 0 6px;font:900 34px/1.1 var(--display)}
   <section id="runsheetView" hidden><div id="rsBody"></div></section>
   <section id="pickupView" hidden><div id="mpBody"></div></section>
   <section id="qaView" hidden><div id="qaBody"></div></section>
+  <section id="timelineView" hidden><div id="tlBody"></div></section>
   <p class="foot" id="foot">Ticking an item marks it ready. The ticks are saved on this device only.</p>
 </div>
 
@@ -352,6 +385,7 @@ h2{margin:40px 0 6px;font:900 34px/1.1 var(--display)}
 const BN_PRESS = "https://press.barnesandnoble.com/build-a-book/choose-book-type";   // Barnes & Noble Press: build a book
 const MERCH_SHIRT = "https://www.amazon.com/dp/B0D21PGT38?th=1&psc=1";   // the shirt both merch tees are printed on
 const PRODUCTS = [
+  { id: "timeline", name: "Timeline", view: "timeline" },
   {
     id: "kpopcd",
     name: "K-pop Style CD",
@@ -1303,6 +1337,69 @@ document.addEventListener("change", e => {
 });
 EXTRA_VIEWS.qa = () => { renderQa(); loadFanQuestions(); };
 EXTRA_VIEWS.pickup = () => { renderPickup(); if (!mpOrders && !mpLoading) loadPickup(); };
+
+/* TIMELINE: what Finn is working on until the shows (dates are Eastern; each phase includes its last day).
+   Rehearsal runs at the same time as printing and finalizing. */
+const ET = d => Date.parse(d + "T00:00:00-05:00");
+const PHASES = [
+  { id:"recording", name:"Recording", ico:"🎙️", from:"2026-12-23", to:"2027-01-10", note:"Record the songs" },
+  { id:"photos", name:"Photos", ico:"📸", from:"2027-01-11", to:"2027-01-15", note:"Take the photos" },
+  { id:"designing", name:"Designing", ico:"🎨", from:"2027-01-16", to:"2027-02-12", note:"Design the photobook, merch and CDs, ready to print" },
+  { id:"printing", name:"Printing", ico:"🖨️", from:"2027-02-13", to:"2027-02-14", note:"The Feb 13–14 weekend" },
+  { id:"finalizing", name:"Finalizing concert stuff", ico:"🍿", from:"2027-02-15", to:"2027-02-20", note:"Cups, popcorn buckets and confetti bags" },
+  { id:"rehearsal", name:"Rehearsal", ico:"💃", from:"2027-02-13", to:"2027-02-26", note:"From the Feb 13–14 weekend up to the show", side:true },
+  { id:"show", name:"The shows", ico:"🎤", from:"2027-02-27", to:"2027-02-28", note:"Killer: Sat, Feb 27 · Pretty: Sun morning, Feb 28", show:true }
+].map(p => ({ ...p, start: ET(p.from), end: ET(p.to) + 86400000 }));
+// everyone at the show gets something
+const GIVEAWAY = [
+  { id:"cups", name:"Cups", ico:"🥤", note:"Pretty and Killer cups" },
+  { id:"buckets", name:"Popcorn buckets", ico:"🍿", note:"Pretty and Killer popcorn buckets" },
+  { id:"confetti", name:"Confetti bags", ico:"🎉", note:"Bags of confetti Finn blows out into the crowd" }
+];
+let giveaway = {}; try { giveaway = JSON.parse(localStorage.getItem("pk-giveaway")) || {}; } catch(e){}
+const saveGiveaway = () => { try { localStorage.setItem("pk-giveaway", JSON.stringify(giveaway)); } catch(e){} };
+const tlDate = t => new Date(t).toLocaleDateString([], { month:"short", day:"numeric", timeZone:"America/New_York" });
+const tlRange = p => p.from === p.to ? tlDate(p.start) : `${tlDate(p.start)} – ${tlDate(p.end - 1)}`;
+const daysLeft = t => Math.max(0, Math.ceil((t - Date.now()) / 86400000));
+function renderTimeline(){
+  document.documentElement.dataset.side = timeSide();
+  const now = Date.now();
+  const on = PHASES.filter(p => now >= p.start && now < p.end);
+  const main = on.find(p => !p.side) || on[0];
+  const also = on.filter(p => p !== main);
+  const next = PHASES.find(p => p.start > now && !p.side);
+  const first = PHASES[0].start, show = PHASES.find(p => p.show).start;
+  const pct = Math.min(100, Math.max(0, (now - first) / (show - first) * 100));
+  let head;
+  if (now >= PHASES[PHASES.length - 1].end) head = `<span class="lbl">All done</span><h2>The shows are over 🎉</h2>`;
+  else if (main) {
+    const d = daysLeft(main.end);
+    head = `<span class="lbl">Right now</span><h2>${main.ico} ${esc(main.name)}</h2><p>${esc(main.note)}. ${main.show ? "" : `${d} day${d === 1 ? "" : "s"} left, until ${tlDate(main.end - 1)}.`}</p>`
+      + (also.length ? `<p class="also">Also: ${also.map(p => `${p.ico} ${esc(p.name)}`).join(", ")}</p>` : "")
+      + (next ? `<p>Next: ${next.ico} ${esc(next.name)} on ${tlDate(next.start)}</p>` : "");
+  } else head = `<span class="lbl">Coming up</span><h2>${next ? `${next.ico} ${esc(next.name)}` : ""}</h2><p>${next ? `Starts ${tlDate(next.start)}.` : ""}</p>`;
+  const d2s = daysLeft(show);
+  $("#tlBody").innerHTML =
+    `<div class="tl-now">${head}<div class="tl-bar" aria-hidden="true"><i style="width:${pct.toFixed(1)}%"></i></div>${d2s ? "" : "<p>Show time!</p>"}</div>`
+    + `<ol class="tl">${PHASES.map(p => {
+        const st = now >= p.end ? "done" : now >= p.start ? "now" : "";
+        const left = st === "done" ? "Done" : st === "now" ? (p.show ? "Today" : `${daysLeft(p.end)} days left`) : `in ${daysLeft(p.start)} days`;
+        return `<li class="${st} ${p.side ? "side" : ""} ${p.show ? "show" : ""}"><span class="dot">${st === "done" ? "✓" : ""}</span><span><b>${p.ico} ${esc(p.name)}</b><small>${tlRange(p)} · ${esc(p.note)}</small></span><span class="left">${left}</span></li>`;
+      }).join("")}</ol>`
+    + `<section class="eg"><h2>Everyone gets something</h2><p class="pb-sum">Every fan at the show gets one of these. Type how many you have and tick each one when it's ready. Saved on this device.</p>
+      <div class="eg-grid">${GIVEAWAY.map(g => { const x = giveaway[g.id] || {}; return `<div class="eg-card ${x.ready ? "ready" : ""}"><span class="ico">${g.ico}</span><b>${esc(g.name)}</b><small>${esc(g.note)}</small>
+        <label>How many <input type="number" min="0" max="9999" inputmode="numeric" data-eg-n="${g.id}" value="${x.n ?? ""}" aria-label="How many ${esc(g.name)}"></label>
+        <label><input type="checkbox" data-eg-ready="${g.id}" ${x.ready ? "checked" : ""}> Ready</label></div>`; }).join("")}</div>
+      <p class="pb-sum"><b>${GIVEAWAY.reduce((t, g) => t + (+(giveaway[g.id] || {}).n || 0), 0)}</b> giveaways in all · ${GIVEAWAY.filter(g => (giveaway[g.id] || {}).ready).length} of ${GIVEAWAY.length} ready</p></section>`;
+}
+document.addEventListener("change", e => {
+  const n = e.target.closest("[data-eg-n]"), r = e.target.closest("[data-eg-ready]"); if (!n && !r) return;
+  const id = (n || r).dataset[n ? "egN" : "egReady"]; giveaway[id] = giveaway[id] || {};
+  if (n) giveaway[id].n = n.value === "" ? "" : Math.max(0, Math.floor(+n.value) || 0); else giveaway[id].ready = r.checked;
+  saveGiveaway(); renderTimeline();
+});
+EXTRA_VIEWS.timeline = renderTimeline;
+setInterval(() => { if (PRODUCT && PRODUCT.view === "timeline" && !document.activeElement.matches("[data-eg-n]")) renderTimeline(); }, 60000);
 
 openProduct(location.hash.slice(1));
 </script>
