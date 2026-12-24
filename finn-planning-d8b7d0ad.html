@@ -276,6 +276,21 @@ h2{margin:40px 0 6px;font:900 34px/1.1 var(--display)}
 .eg-card input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
 .eg-card input[type=number]{width:90px;min-height:36px;padding:4px 8px;font:15px var(--body);border:1.5px solid var(--line);border-radius:var(--radius);background:var(--surface);color:var(--ink)}
 .eg-card.ready{outline:2px solid var(--accent)}
+/* photocards */
+.pc-sec{margin:0 0 26px}
+.pc-sec > h2{margin:0 0 4px;font:900 24px/1.1 var(--display)}
+.pc-side{margin:14px 0 6px;font:700 13px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+.pc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+.pc{position:relative;background:var(--surface);border-radius:var(--radius);box-shadow:var(--shadow);padding:10px;display:flex;flex-direction:column;gap:6px;border-top:5px solid var(--line)}
+.pc.pretty{border-top-color:#e9b1c9}.pc.killer{border-top-color:#ff3fae}.pc.both{border-top-color:#c9a227}
+.pc .num{font:700 12px var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.pc .tag{position:absolute;top:8px;right:8px;font:700 11px var(--mono);background:#c9a227;color:#111;padding:2px 6px;border-radius:4px}
+.pc input[type=text]{width:100%;min-height:36px;padding:6px 8px;font:14px var(--body);color:var(--ink);background:var(--surface);border:1.5px solid var(--line);border-radius:var(--radius);box-sizing:border-box}
+.pc label{display:flex;gap:6px;align-items:center;font-size:13px;cursor:pointer}
+.pc input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent)}
+.pc.ready{outline:2px solid var(--accent)}
+.pc-where{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}
+.pc-where span{font:600 12px var(--mono);background:var(--surface);border:1.5px solid var(--line);padding:4px 8px;border-radius:99px}
 /* run sheet + merch pickup */
 .rs-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
 .rs-row{display:grid;grid-template-columns:auto 112px 1fr;gap:10px;align-items:start;background:var(--surface);padding:12px 14px;border-radius:var(--radius);box-shadow:var(--shadow)}
@@ -370,6 +385,7 @@ h2{margin:40px 0 6px;font:900 34px/1.1 var(--display)}
   <section id="pickupView" hidden><div id="mpBody"></div></section>
   <section id="qaView" hidden><div id="qaBody"></div></section>
   <section id="timelineView" hidden><div id="tlBody"></div></section>
+  <section id="photocardsView" hidden><div id="pcBody"></div></section>
   <p class="foot" id="foot">Ticking an item marks it ready. The ticks are saved on this device only.</p>
 </div>
 
@@ -424,6 +440,7 @@ const PRODUCTS = [
       { side:"both", name:"Thank you + credits", qty:"8 pages" }
     ]
   },
+  { id: "photocards", name: "Photocards", view: "photocards" },
   { id: "outfits", name: "Outfits", outfits: true },
   { id: "setlist", name: "Setlist", view: "setlist" },
   { id: "practice", name: "Practice", view: "practice" },
@@ -1400,6 +1417,57 @@ document.addEventListener("change", e => {
 });
 EXTRA_VIEWS.timeline = renderTimeline;
 setInterval(() => { if (PRODUCT && PRODUCT.view === "timeline" && !document.activeElement.matches("[data-eg-n]")) renderTimeline(); }, 60000);
+
+/* PHOTOCARDS: the 12 collection cards per side (in the Trading card pack, Friends and the K-pop CD;
+   1 is signed in every Trading card pack), plus the winner cards given out at the concert.
+   Ideas and ready ticks are saved on this device as "pk-photocards". */
+const PC_SIDES = [ { key:"pretty", label:"Pretty" }, { key:"killer", label:"Killer" } ];
+const PC_WINNERS = [
+  { id:"costume", name:"Costume winner", note:"For the best costume. A different card for each show.", per:{ pretty:1, killer:1 } },
+  { id:"hat", name:"Overall / hat winner", note:"For the overall / hat winner. A different card for each show.", per:{ pretty:1, killer:1 } },
+  { id:"cheer", name:"Cheer winner", note:"For the best cheers. 3 for each show.", per:{ pretty:3, killer:3 } },
+  { id:"sign", name:"Sign winner", note:"For the best sign. The same card at both shows.", per:{ both:1 } }
+];
+let pcData = {}; try { pcData = JSON.parse(localStorage.getItem("pk-photocards")) || {}; } catch(e){}
+const savePc = () => { try { localStorage.setItem("pk-photocards", JSON.stringify(pcData)); } catch(e){} };
+const pcCard = (key, side, num, extra = "") => { const x = pcData[key] || {};
+  return `<div class="pc ${side} ${x.ready ? "ready" : ""}">${extra}<span class="num">${esc(num)}</span>
+    <input type="text" maxlength="80" data-pc-idea="${key}" value="${esc(x.idea || "")}" placeholder="Photo idea" aria-label="${esc(num)} photo idea">
+    <label><input type="checkbox" data-pc-ready="${key}" ${x.ready ? "checked" : ""}> Ready</label></div>`; };
+function pcKeys(){
+  const k = [];
+  PC_SIDES.forEach(sd => { for (let i = 1; i <= 12; i++) k.push(`c:${sd.key}:${i}`); });
+  PC_WINNERS.forEach(w => Object.entries(w.per).forEach(([sd, n]) => { for (let i = 1; i <= n; i++) k.push(`w:${w.id}:${sd}:${i}`); }));
+  return k;
+}
+function renderPhotocards(){
+  document.documentElement.dataset.side = timeSide();
+  const keys = pcKeys(), ready = keys.filter(k => (pcData[k] || {}).ready).length;
+  const coll = keys.filter(k => k.startsWith("c:")), win = keys.filter(k => k.startsWith("w:"));
+  const lbl = { pretty:"Pretty", killer:"Killer", both:"Both shows" };
+  $("#pcBody").innerHTML =
+    `<div class="progress"><span>${ready} of ${keys.length} photocards ready</span><span class="track"><i style="width:${(ready / keys.length * 100).toFixed(1)}%"></i></span></div>`
+    + `<section class="pc-sec"><h2>Collection cards</h2>
+       <p class="pb-sum">12 for each side, ${coll.length} in all. Fans get them in:</p>
+       <div class="pc-where"><span>Trading card pack</span><span>Friends</span><span>K-pop CD</span></div>
+       <p class="pb-sum">1 of them is <b>signed</b> in every Trading card pack.</p>
+       ${PC_SIDES.map(sd => `<h3 class="pc-side">${sd.label} · ${coll.filter(k => k.includes(`:${sd.key}:`) && (pcData[k] || {}).ready).length}/12 ready</h3>
+         <div class="pc-grid">${Array.from({ length:12 }, (_, i) => pcCard(`c:${sd.key}:${i + 1}`, sd.key, `${sd.label} #${i + 1}`)).join("")}</div>`).join("")}
+     </section>`
+    + `<section class="pc-sec"><h2>Winner cards</h2>
+       <p class="pb-sum">Given to winners at the concert. ${win.length} cards: 2 costume, 2 hat, 6 cheer and 1 sign.</p>
+       ${PC_WINNERS.map(w => `<h3 class="pc-side">${esc(w.name)}</h3><p class="pb-sum">${esc(w.note)}</p>
+         <div class="pc-grid">${Object.entries(w.per).flatMap(([sd, n]) => Array.from({ length:n }, (_, i) =>
+           pcCard(`w:${w.id}:${sd}:${i + 1}`, sd, n > 1 ? `${lbl[sd]} #${i + 1}` : lbl[sd], `<span class="tag">WINNER</span>`))).join("")}</div>`).join("")}
+     </section>`;
+}
+document.addEventListener("change", e => {
+  const t = e.target.closest("[data-pc-idea],[data-pc-ready]"); if (!t) return;
+  const k = t.dataset.pcIdea || t.dataset.pcReady; pcData[k] = pcData[k] || {};
+  if (t.dataset.pcIdea !== undefined) { pcData[k].idea = t.value.trim(); savePc(); return; }
+  pcData[k].ready = t.checked; savePc(); renderPhotocards();
+});
+EXTRA_VIEWS.photocards = renderPhotocards;
 
 openProduct(location.hash.slice(1));
 </script>
